@@ -44,8 +44,8 @@ export function Pacientes({ api, paciente, seleccionar, irCitas }: {
   </>
 }
 
-export function BuscarPaciente({ api, paciente, seleccionar }: {
-  api: PortalApi; paciente: Paciente | null; seleccionar: (paciente: Paciente | null) => void
+export function BuscarPaciente({ api, paciente, seleccionar, permitirRegistro = true }: {
+  api: PortalApi; paciente: Paciente | null; seleccionar: (paciente: Paciente | null) => void; permitirRegistro?: boolean
 }) {
   const [dni, setDni] = useState(paciente?.dni ?? '')
   const [buscando, setBuscando] = useState(false)
@@ -63,7 +63,7 @@ export function BuscarPaciente({ api, paciente, seleccionar }: {
     seleccionar(null)
     try { seleccionar(await api.buscarPaciente(dni)) }
     catch (err) {
-      if (err instanceof ApiError && err.status === 404) setAusente(dni)
+      if (permitirRegistro && err instanceof ApiError && err.status === 404) setAusente(dni)
       else setError(mensaje(err))
     } finally { setBuscando(false) }
   }
@@ -84,7 +84,7 @@ export function BuscarPaciente({ api, paciente, seleccionar }: {
     {ausente ? <div className="busqueda-resultado">
       <div><strong>No encontramos ese DNI</strong><p>Registra al paciente para agendar su primera cita.</p></div>
       <button type="button" className="boton boton-secundario" onClick={() => setRegistro(ausente)}><UserPlus size={17} aria-hidden />Registrar paciente</button>
-    </div> : <div className="busqueda-pie">
+    </div> : permitirRegistro && <div className="busqueda-pie">
       <span>¿El paciente aún no tiene ficha?</span>
       <button type="button" className="boton boton-enlace" disabled={buscando} onClick={() => setRegistro(dni)}>
         <UserPlus size={17} aria-hidden />Registrar paciente

@@ -1,4 +1,5 @@
-export type Rol = 'ADMIN' | 'RECEPCION'
+export type Rol = 'ADMIN' | 'RECEPCION' | 'MEDICO'
+export const nombreRol: Record<Rol, string> = { ADMIN: 'Administración', RECEPCION: 'Recepción', MEDICO: 'Médico' }
 export type Sesion = { accessToken: string; expiresIn: number; rol: Rol }
 export type Paciente = {
   id: number; dni: string; nombres: string; apellidos: string
@@ -9,9 +10,11 @@ export type Especialidad = { id: number; nombre: string }
 export type Turno = { especialidadId: number; fecha: string; hora: string }
 export type Cita = {
   id: number; pacienteId: number; especialidadId: number; inicio: string
-  codigoReserva: string; estado: 'PROGRAMADA' | 'CANCELADA'
+  codigoReserva: string; estado: 'PROGRAMADA' | 'CANCELADA' | 'ATENDIDA'
 }
 export type Usuario = { id: number; usuario: string; rol: Rol; activo: boolean }
+export type DatosConsulta = { motivo: string; sintomas: string | null; diagnostico: string; observaciones: string | null }
+export type Consulta = DatosConsulta & { id: number; pacienteId: number; citaId: number; medico: string; registradaEn: string }
 
 export class ApiError extends Error {
   constructor(public readonly status: number, message: string) { super(message) }
@@ -76,8 +79,15 @@ export function api(token: string, onUnauthorized: () => void) {
     reprogramar: (id: number, turno: Turno) => run<Cita>('/citas/' + id, { method: 'PUT', body: turno }),
     cancelar: (id: number) => run<void>('/citas/' + id, { method: 'DELETE' }),
     usuarios: (signal?: AbortSignal) => run<Usuario[]>('/usuarios', { signal }),
-    crearRecepcion: (usuario: string, clave: string) =>
-      run<Usuario>('/usuarios', { method: 'POST', body: { usuario, clave, rol: 'RECEPCION' } }),
+    crearCuenta: (usuario: string, clave: string, rol: Exclude<Rol, 'ADMIN'>) =>
+      run<Usuario>('/usuarios', { method: 'POST', body: { usuario, clave, rol } }),
+    historia: (pacienteId: number, signal?: AbortSignal) =>
+      run<{ pacienteId: number; consultas: Consulta[] }>('/historias/paciente/' + pacienteId, { signal }),
+    registrarConsulta: (cita: Cita, datos: DatosConsulta) =>
+      run<Consulta>('/historias/paciente/' + cita.pacienteId + '/consultas', {
+        method: 'POST',
+        body: { ...datos, citaId: cita.id, especialidadId: cita.especialidadId, inicioCita: cita.inicio },
+      }),
   }
 }
 

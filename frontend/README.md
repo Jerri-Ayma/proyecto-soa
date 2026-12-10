@@ -18,12 +18,14 @@ Interfaz local del Policlínico Solidaridad con React, TypeScript, Tailwind CSS 
 
 ## Prueba de admisión
 
-1. Si ya tienes una cuenta activa de recepción, úsala. Como alternativa, inicia sesión con `admin`, usa **Crear cuenta de recepción**, cierra sesión e ingresa con esa cuenta nueva.
+1. Si ya tienes una cuenta activa de recepción, úsala. Como alternativa, inicia sesión con `admin`, pulsa **Nueva cuenta**, selecciona el rol **Recepción**, cierra sesión e ingresa con esa cuenta nueva.
 2. En **Pacientes**, busca el DNI ficticio `01234567`. Debería aparecer Ana Demo si conservas los datos de los pasos anteriores. También puedes probar **Registrar paciente** con otro DNI ficticio de ocho dígitos.
 3. Pulsa **Reservar cita**, elige una especialidad, una fecha laborable futura y un horario disponible. Confirma la reserva y verifica el código `CITA-…`.
 4. Desde **Citas**, usa el icono de lápiz para reprogramar y el icono de cancelar para liberar el turno. La cita debe seguir en el historial con estado **Cancelada**.
 
 La sesión se conserva en memoria del navegador. Recargar la página o dejar vencer el token te devuelve al inicio de sesión. Los datos de los pacientes y las citas se consultan desde la API.
+
+Para probar el rol **Médico** y el registro de consultas, sigue los pasos de [atención médica e historia clínica](../PASO-5.md).
 
 ## Cómo se organiza el código
 

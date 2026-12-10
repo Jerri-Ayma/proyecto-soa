@@ -191,10 +191,11 @@
 
 .campo { @apply grid min-w-0 gap-[7px] text-[.82rem] font-semibold; }
 .campo small { @apply text-xs font-normal text-muted; }
-.campo > input, .campo > select, .input-icono {
+.campo > input, .campo > select, .campo > textarea, .input-icono {
   @apply min-h-[44px] min-w-0 rounded-[9px] border border-[#dfd7e5] bg-white text-sm font-normal;
 }
-.campo > input, .campo > select { @apply w-full px-3 py-2; }
+.campo > input, .campo > select, .campo > textarea { @apply w-full px-3 py-2; }
+.campo > textarea { @apply min-h-[76px] resize-y; }
 .input-icono { @apply flex items-center gap-2.5 pr-1 pl-3 text-muted; }
 .input-icono:focus-within { outline: 2px solid #8967bf; outline-offset: 0; }
 .input-icono > svg { @apply shrink-0; }
@@ -227,6 +228,13 @@
 .estado::before { @apply block size-[6px] rounded-full bg-current; content: ""; }
 .estado-activo { @apply bg-[#eaf7ee] text-[#226746]; }
 .estado-cancelado { @apply bg-[#f5edf3] text-[#735372]; }
+.estado-atendido { @apply bg-[#e9effa] text-[#365b99]; }
+.historia-lista { @apply divide-y divide-linea border-t border-linea; }
+.historia-lista summary { @apply cursor-pointer px-5 py-4 text-sm font-bold; }
+.historia-lista summary small { @apply ml-2 font-normal text-muted; }
+.historia-detalle { @apply space-y-3 px-5 pb-5 text-sm; }
+.historia-detalle dt { @apply font-semibold text-violeta; }
+.historia-detalle dd { @apply mt-1 whitespace-pre-wrap break-words; }
 .acciones-tabla { @apply flex justify-end gap-1; }
 
 .modal {

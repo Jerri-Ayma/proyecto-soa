@@ -1,15 +1,16 @@
 import { useEffect, useMemo, useState } from 'react'
-import { CalendarDays, ChevronRight, ClipboardPlus, LogOut, ShieldCheck, UsersRound } from 'lucide-react'
-import { api, type Paciente, type PortalApi, type Sesion } from './api'
+import { CalendarDays, ChevronRight, ClipboardPlus, LogOut, ShieldCheck, Stethoscope, UsersRound } from 'lucide-react'
+import { api, nombreRol, type Paciente, type PortalApi, type Sesion } from './api'
 import { fechaCabecera } from './time'
 import { Marca } from './ui'
 import Login from './Login'
 import { Pacientes, BuscarPaciente } from './Pacientes'
 import Citas from './Citas'
 import Usuarios from './Usuarios'
+import Clinica from './Clinica'
 import { Encabezado } from './Encabezado'
 
-type Pagina = 'pacientes' | 'citas' | 'usuarios'
+type Pagina = 'pacientes' | 'citas' | 'usuarios' | 'clinica'
 type SesionActiva = Sesion & { usuario: string; vence: number }
 
 export default function App() {
@@ -38,11 +39,12 @@ export default function App() {
 
 function Portal({ sesion, api, salir }: { sesion: SesionActiva; api: PortalApi; salir: () => void }) {
   const admin = sesion.rol === 'ADMIN'
-  const [pagina, setPagina] = useState<Pagina>(admin ? 'usuarios' : 'pacientes')
+  const medico = sesion.rol === 'MEDICO'
+  const [pagina, setPagina] = useState<Pagina>(admin ? 'usuarios' : medico ? 'clinica' : 'pacientes')
   const [paciente, setPaciente] = useState<Paciente | null>(null)
   const [abrirReserva, setAbrirReserva] = useState(false)
-  const titulo = { pacientes: 'Pacientes', citas: 'Citas', usuarios: 'Usuarios' }[pagina]
-  const nav = admin ? [{ id: 'usuarios', titulo: 'Usuarios', icono: ShieldCheck }] as const : [
+  const nav = admin ? [{ id: 'usuarios', titulo: 'Usuarios', icono: ShieldCheck }] as const :
+    medico ? [{ id: 'clinica', titulo: 'Atención médica', icono: Stethoscope }] as const : [
     { id: 'pacientes', titulo: 'Pacientes', icono: UsersRound },
     { id: 'citas', titulo: 'Citas', icono: CalendarDays },
   ] as const
@@ -65,21 +67,23 @@ function Portal({ sesion, api, salir }: { sesion: SesionActiva; api: PortalApi; 
       </nav>
       <div className="usuario">
         <span className="usuario-avatar" aria-hidden>{sesion.usuario.slice(0, 2).toUpperCase()}</span>
-        <span className="usuario-datos"><strong>{sesion.usuario}</strong><small>{admin ? 'Administración' : 'Recepción'}</small></span>
+        <span className="usuario-datos"><strong>{sesion.usuario}</strong><small>{nombreRol[sesion.rol]}</small></span>
         <button type="button" className="boton-icono" onClick={salir} aria-label="Cerrar sesión" title="Cerrar sesión"><LogOut size={18} aria-hidden /></button>
       </div>
     </aside>
     <div className="portal-derecha">
       <header className="barra-superior">
-        <span className="barra-area"><ClipboardPlus size={17} aria-hidden />{admin ? 'Administración' : 'Admisión'}</span>
+        <span className="barra-area"><ClipboardPlus size={17} aria-hidden />
+          {admin ? 'Administración' : medico ? 'Consulta médica' : 'Admisión'}</span>
         <time className="barra-fecha"><CalendarDays size={16} aria-hidden />{fechaCabecera()}</time>
       </header>
       <main className="workspace">
         {pagina === 'usuarios' ? <Usuarios api={api} /> :
+          pagina === 'clinica' ? <Clinica api={api} /> :
           pagina === 'pacientes' ? <Pacientes api={api} paciente={paciente} seleccionar={setPaciente} irCitas={irCitas} /> :
           paciente ? <Citas key={paciente.id} api={api} paciente={paciente} abrirReserva={abrirReserva}
             volver={() => setPagina('pacientes')} /> :
-            <><Encabezado titulo={titulo} descripcion="Busca al paciente para consultar su agenda y reservar un turno." />
+            <><Encabezado titulo="Citas" descripcion="Busca al paciente para consultar su agenda y reservar un turno." />
               <BuscarPaciente api={api} seleccionar={setPaciente} paciente={null} /></>}
       </main>
     </div>

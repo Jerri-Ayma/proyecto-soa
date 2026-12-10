@@ -21,6 +21,10 @@ class SeguridadGateway {
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/login").permitAll()
                         .requestMatchers("/api/v1/usuarios", "/api/v1/usuarios/**").hasAuthority("SCOPE_admin")
+                        .requestMatchers("/api/v1/historias/**").hasAuthority("SCOPE_medico")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/pacientes", "/api/v1/pacientes/**",
+                                "/api/v1/citas", "/api/v1/citas/**", "/api/v1/especialidades")
+                                .hasAnyAuthority("SCOPE_recepcion", "SCOPE_medico")
                         .requestMatchers("/api/v1/pacientes", "/api/v1/pacientes/**",
                                 "/api/v1/citas", "/api/v1/citas/**", "/api/v1/especialidades")
                                 .hasAuthority("SCOPE_recepcion")

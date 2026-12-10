@@ -5,8 +5,13 @@ import { Encabezado } from './Encabezado'
 import { fechaCita, horaCita, horaCorta, hoyEnLima, sePuedeEditar } from './time'
 import { Aviso, Cargando, Modal } from './ui'
 
-type Filtro = 'Todas' | 'Programadas' | 'Canceladas'
-const filtros: Filtro[] = ['Todas', 'Programadas', 'Canceladas']
+type Filtro = 'Todas' | 'Programadas' | 'Atendidas' | 'Canceladas'
+const filtros: Filtro[] = ['Todas', 'Programadas', 'Atendidas', 'Canceladas']
+const estados = {
+  PROGRAMADA: { etiqueta: 'Programada', filtro: 'Programadas', estilo: 'estado-activo' },
+  ATENDIDA: { etiqueta: 'Atendida', filtro: 'Atendidas', estilo: 'estado-atendido' },
+  CANCELADA: { etiqueta: 'Cancelada', filtro: 'Canceladas', estilo: 'estado-cancelado' },
+} as const
 
 export default function Citas({ api, paciente, abrirReserva, volver }: {
   api: PortalApi; paciente: Paciente; abrirReserva: boolean; volver: () => void
@@ -36,8 +41,7 @@ export default function Citas({ api, paciente, abrirReserva, volver }: {
     return () => controller.abort()
   }, [api, paciente.id, version])
 
-  const visibles = citas.filter(cita => filtro === 'Todas' ||
-    (filtro === 'Programadas' ? cita.estado === 'PROGRAMADA' : cita.estado === 'CANCELADA'))
+  const visibles = citas.filter(cita => filtro === 'Todas' || filtro === estados[cita.estado].filtro)
 
   return <>
     <Encabezado titulo="Citas" descripcion="Reserva y gestiona los turnos del paciente seleccionado."
@@ -68,8 +72,7 @@ export default function Citas({ api, paciente, abrirReserva, volver }: {
             <th scope="row">{cita.codigoReserva}</th>
             <td>{especialidades.find(e => e.id === cita.especialidadId)?.nombre ?? 'Especialidad ' + cita.especialidadId}</td>
             <td><span>{fechaCita(cita.inicio)}</span><small>{horaCita(cita.inicio)}</small></td>
-            <td><span className={cita.estado === 'PROGRAMADA' ? 'estado estado-activo' : 'estado estado-cancelado'}>
-              {cita.estado === 'PROGRAMADA' ? 'Programada' : 'Cancelada'}</span></td>
+            <td><span className={'estado ' + estados[cita.estado].estilo}>{estados[cita.estado].etiqueta}</span></td>
             <td>{cita.estado === 'PROGRAMADA' && sePuedeEditar(cita.inicio) && <div className="acciones-tabla">
               <button type="button" className="boton-icono" onClick={() => setEdicion(cita)}
                 aria-label={'Reprogramar ' + cita.codigoReserva} title="Reprogramar"><Pencil size={17} aria-hidden /></button>

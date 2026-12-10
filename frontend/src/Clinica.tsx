@@ -1,0 +1,154 @@
+import { useEffect, useState, type FormEvent } from 'react'
+import { CalendarDays, ClipboardList, FilePlus2, Stethoscope, UserRound } from 'lucide-react'
+import { mensaje, type Cita, type Consulta, type Especialidad, type Paciente, type PortalApi } from './api'
+import { Encabezado } from './Encabezado'
+import { BuscarPaciente } from './Pacientes'
+import { fechaCita, horaCita } from './time'
+import { Aviso, Cargando, Modal } from './ui'
+
+const fechaRegistro = new Intl.DateTimeFormat('es-PE', {
+  dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Lima',
+})
+
+export default function Clinica({ api }: { api: PortalApi }) {
+  const [paciente, seleccionar] = useState<Paciente | null>(null)
+
+  return <>
+    <Encabezado titulo="Atención médica" descripcion="Consulta la historia del paciente y registra la atención de una cita programada." />
+    {paciente
+      ? <HistoriaPaciente key={paciente.id} api={api} paciente={paciente} volver={() => seleccionar(null)} />
+      : <div className="max-w-[700px]">
+        <BuscarPaciente api={api} paciente={null} seleccionar={seleccionar} permitirRegistro={false} />
+      </div>}
+  </>
+}
+
+function HistoriaPaciente({ api, paciente, volver }: {
+  api: PortalApi; paciente: Paciente; volver: () => void
+}) {
+  const [consultas, setConsultas] = useState<Consulta[]>([])
+  const [citas, setCitas] = useState<Cita[]>([])
+  const [especialidades, setEspecialidades] = useState<Especialidad[]>([])
+  const [carga, setCarga] = useState({ cargando: true, error: '' })
+  const [version, actualizar] = useState(0)
+  const [seleccion, setSeleccion] = useState<Cita | null>(null)
+  const [noticia, setNoticia] = useState('')
+
+  useEffect(() => {
+    const controller = new AbortController()
+    setCarga({ cargando: true, error: '' })
+    const signal = controller.signal
+    Promise.all([api.historia(paciente.id, signal), api.citasPaciente(paciente.id, signal), api.especialidades(signal)])
+      .then(([historia, agenda, catalogo]) => {
+        if (signal.aborted) return
+        setConsultas(historia.consultas)
+        setCitas(agenda.filter(cita => cita.estado === 'PROGRAMADA'))
+        setEspecialidades(catalogo)
+        setCarga({ cargando: false, error: '' })
+      })
+      .catch(error => {
+        if (!signal.aborted) setCarga({ cargando: false, error: mensaje(error) })
+      })
+    return () => controller.abort()
+  }, [api, paciente.id, version])
+
+  return <>
+    <section className="tarjeta paciente-banda" aria-label="Paciente seleccionado">
+      <span className="ficha-avatar"><UserRound size={21} aria-hidden /></span>
+      <div><strong>{paciente.nombres} {paciente.apellidos}</strong><span>DNI {paciente.dni}</span></div>
+      <button type="button" className="boton boton-secundario ml-auto" onClick={volver}>Cambiar paciente</button>
+    </section>
+    {noticia && <div className="mb-5"><Aviso exito>{noticia}</Aviso></div>}
+    {carga.cargando ? <Cargando texto="Consultando historia y citas…" /> : carga.error ? <div className="tarjeta tarjeta-cuerpo space-y-3">
+      <Aviso>{carga.error}</Aviso>
+      <button type="button" className="boton boton-secundario" onClick={() => actualizar(v => v + 1)}>Volver a cargar</button>
+    </div> : <div className="space-y-5">
+      <section className="tarjeta" aria-labelledby="citas-clinica">
+        <div className="tarjeta-cabecera"><CalendarDays size={20} aria-hidden /><h2 id="citas-clinica">Citas programadas</h2></div>
+        {citas.length > 0 ? <div className="tabla-scroll"><table className="tabla">
+          <thead><tr><th scope="col">Reserva</th><th scope="col">Especialidad</th><th scope="col">Fecha y hora</th>
+            <th scope="col"><span className="sr-only">Acciones</span></th></tr></thead>
+          <tbody>{citas.map(cita => <tr key={cita.id}>
+            <th scope="row">{cita.codigoReserva}</th>
+            <td>{especialidades.find(e => e.id === cita.especialidadId)?.nombre ?? 'Especialidad ' + cita.especialidadId}</td>
+            <td>{fechaCita(cita.inicio)}<small>{horaCita(cita.inicio)}</small></td>
+            <td><div className="acciones-tabla"><button type="button" className="boton boton-primario"
+              aria-label={'Registrar consulta ' + cita.codigoReserva} onClick={() => setSeleccion(cita)}>
+              <FilePlus2 size={16} aria-hidden />Registrar consulta
+            </button></div></td>
+          </tr>)}</tbody>
+        </table></div> : <div className="vacio">
+          <span className="vacio-icono"><CalendarDays size={27} aria-hidden /></span>
+          <h3>El paciente no tiene citas programadas</h3>
+          <p>Recepción puede reservar un turno desde Citas.</p>
+        </div>}
+      </section>
+      <section className="tarjeta" aria-labelledby="historia-titulo">
+        <div className="tarjeta-cabecera"><ClipboardList size={20} aria-hidden /><h2 id="historia-titulo">Historia clínica</h2></div>
+        {consultas.length > 0 ? <div className="historia-lista">
+          {consultas.map(consulta => <details key={consulta.id}>
+            <summary>{consulta.motivo} <small>CITA-{consulta.citaId} · {fechaRegistro.format(new Date(consulta.registradaEn))}</small></summary>
+            <dl className="historia-detalle">
+              <div><dt>Médico</dt><dd>{consulta.medico}</dd></div>
+              <div><dt>Diagnóstico</dt><dd>{consulta.diagnostico}</dd></div>
+              {consulta.sintomas && <div><dt>Síntomas</dt><dd>{consulta.sintomas}</dd></div>}
+              {consulta.observaciones && <div><dt>Observaciones</dt><dd>{consulta.observaciones}</dd></div>}
+            </dl>
+          </details>)}
+        </div> : <div className="vacio">
+          <span className="vacio-icono"><Stethoscope size={27} aria-hidden /></span>
+          <h3>Todavía no hay consultas registradas</h3>
+          <p>La historia aparecerá aquí al guardar la primera atención.</p>
+        </div>}
+      </section>
+    </div>}
+    {seleccion && <RegistrarConsulta api={api} cita={seleccion} cerrar={() => {
+      setSeleccion(null)
+      actualizar(v => v + 1)
+    }} guardada={() => {
+      setNoticia('Consulta registrada. La cita ' + seleccion.codigoReserva + ' quedó atendida.')
+      setSeleccion(null)
+      actualizar(v => v + 1)
+    }} />}
+  </>
+}
+
+function RegistrarConsulta({ api, cita, cerrar, guardada }: {
+  api: PortalApi; cita: Cita; cerrar: () => void; guardada: () => void
+}) {
+  const [error, setError] = useState('')
+  const [ocupado, setOcupado] = useState(false)
+
+  async function guardar(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    if (ocupado) return
+    const form = new FormData(e.currentTarget)
+    const texto = (campo: string) => String(form.get(campo) || '').trim()
+    const motivo = texto('motivo')
+    const diagnostico = texto('diagnostico')
+    if (!motivo || !diagnostico) { setError('Completa el motivo y el diagnóstico.'); return }
+    setOcupado(true)
+    setError('')
+    try {
+      await api.registrarConsulta(cita, { motivo, diagnostico, sintomas: texto('sintomas') || null,
+        observaciones: texto('observaciones') || null })
+      guardada()
+    } catch (err) { setError(mensaje(err)) }
+    finally { setOcupado(false) }
+  }
+
+  return <Modal titulo="Registrar consulta" cerrar={cerrar} ocupado={ocupado}>
+    <form className="modal-cuerpo" onSubmit={guardar}>
+      <p className="muted">{cita.codigoReserva} · {fechaCita(cita.inicio)} · {horaCita(cita.inicio)}</p>
+      <label className="campo"><span>Motivo de consulta</span><input name="motivo" required maxLength={200} disabled={ocupado} autoFocus /></label>
+      <label className="campo"><span>Síntomas <small>(opcional)</small></span><textarea name="sintomas" maxLength={2000} disabled={ocupado} /></label>
+      <label className="campo"><span>Diagnóstico</span><textarea name="diagnostico" maxLength={1000} required disabled={ocupado} /></label>
+      <label className="campo"><span>Observaciones <small>(opcional)</small></span><textarea name="observaciones" maxLength={2000} disabled={ocupado} /></label>
+      {error && <Aviso>{error}</Aviso>}
+      <div className="modal-acciones">
+        <button type="button" className="boton boton-secundario" onClick={cerrar} disabled={ocupado}>Volver</button>
+        <button className="boton boton-primario" disabled={ocupado}>{ocupado ? 'Guardando…' : 'Guardar y marcar atendida'}</button>
+      </div>
+    </form>
+  </Modal>
+}

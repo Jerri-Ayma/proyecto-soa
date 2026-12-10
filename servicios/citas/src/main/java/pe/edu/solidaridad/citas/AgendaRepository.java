@@ -37,7 +37,7 @@ class AgendaRepository {
                       SELECT 1 FROM citas.reservas r
                       WHERE r.especialidad_id = h.especialidad_id
                         AND r.inicio = :fecha + h.hora
-                        AND r.estado = 'PROGRAMADA'
+                        AND r.estado IN ('PROGRAMADA', 'ATENDIDA')
                   )
                 ORDER BY h.hora
                 """)

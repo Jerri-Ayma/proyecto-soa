@@ -64,7 +64,7 @@ class AgendaService {
 
     void cancelar(long id) {
         if (!agenda.cancelar(id, LocalDateTime.now(reloj)) && !"CANCELADA".equals(porId(id).estado())) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "La cita ya comenzó.");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "La cita ya comenzó o ya fue atendida.");
         }
     }
 
@@ -83,7 +83,7 @@ class AgendaService {
 
     private ResponseStatusException citaNoEditable(long id) {
         porId(id);
-        return new ResponseStatusException(HttpStatus.CONFLICT, "La cita está cancelada o ya comenzó.");
+        return new ResponseStatusException(HttpStatus.CONFLICT, "Solo se puede reprogramar una cita futura y programada.");
     }
 
     private static ResponseStatusException turnoOcupado() {
