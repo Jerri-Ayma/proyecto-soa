@@ -1,0 +1,68 @@
+package pe.edu.solidaridad.citas;
+
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Positive;
+import java.net.URI;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.List;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/v1")
+class AgendaController {
+
+    private final AgendaService agenda;
+
+    AgendaController(AgendaService agenda) {
+        this.agenda = agenda;
+    }
+
+    @GetMapping("/especialidades")
+    List<Especialidad> especialidades() {
+        return agenda.especialidades();
+    }
+
+    @GetMapping("/citas/disponibilidad")
+    List<LocalTime> disponibles(@RequestParam("especialidadId") @Positive long especialidadId,
+            @RequestParam("fecha") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha) {
+        return agenda.disponibles(especialidadId, fecha);
+    }
+
+    @PostMapping("/citas")
+    ResponseEntity<Cita> reservar(@RequestBody @Valid NuevaCita solicitud) {
+        Cita cita = agenda.reservar(solicitud);
+        return ResponseEntity.created(URI.create("/api/v1/citas/" + cita.id())).body(cita);
+    }
+
+    @GetMapping("/citas/{id}")
+    Cita porId(@PathVariable("id") @Positive long id) {
+        return agenda.porId(id);
+    }
+
+    @GetMapping("/citas/paciente/{pacienteId}")
+    List<Cita> porPaciente(@PathVariable("pacienteId") @Positive long pacienteId) {
+        return agenda.porPaciente(pacienteId);
+    }
+
+    @PutMapping("/citas/{id}")
+    Cita reprogramar(@PathVariable("id") @Positive long id, @RequestBody @Valid Turno turno) {
+        return agenda.reprogramar(id, turno);
+    }
+
+    @DeleteMapping("/citas/{id}")
+    ResponseEntity<Void> cancelar(@PathVariable("id") @Positive long id) {
+        agenda.cancelar(id);
+        return ResponseEntity.noContent().build();
+    }
+}

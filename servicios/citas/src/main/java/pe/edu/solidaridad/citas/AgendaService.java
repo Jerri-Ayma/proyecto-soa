@@ -1,0 +1,92 @@
+package pe.edu.solidaridad.citas;
+
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.util.List;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
+
+@Service
+class AgendaService {
+
+    private final AgendaRepository agenda;
+    private final PacienteClient pacientes;
+    private final Clock reloj;
+
+    AgendaService(AgendaRepository agenda, PacienteClient pacientes, Clock reloj) {
+        this.agenda = agenda;
+        this.pacientes = pacientes;
+        this.reloj = reloj;
+    }
+
+    List<Especialidad> especialidades() {
+        return agenda.especialidades();
+    }
+
+    List<LocalTime> disponibles(long especialidadId, LocalDate fecha) {
+        verificarEspecialidad(especialidadId);
+        return agenda.disponibles(especialidadId, fecha, LocalDateTime.now(reloj));
+    }
+
+    Cita reservar(NuevaCita solicitud) {
+        pacientes.verificarExistencia(solicitud.pacienteId());
+        verificarTurno(solicitud.turno(), LocalDateTime.now(reloj));
+        try {
+            return agenda.reservar(solicitud.pacienteId(), solicitud.turno());
+        } catch (DuplicateKeyException error) {
+            throw turnoOcupado();
+        }
+    }
+
+    Cita porId(long id) {
+        return agenda.porId(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cita no encontrada."));
+    }
+
+    List<Cita> porPaciente(long pacienteId) {
+        pacientes.verificarExistencia(pacienteId);
+        return agenda.porPaciente(pacienteId);
+    }
+
+    Cita reprogramar(long id, Turno nuevo) {
+        LocalDateTime ahora = LocalDateTime.now(reloj);
+        verificarTurno(nuevo, ahora);
+        try {
+            return agenda.reprogramar(id, nuevo, ahora).orElseThrow(() -> citaNoEditable(id));
+        } catch (DuplicateKeyException error) {
+            throw turnoOcupado();
+        }
+    }
+
+    void cancelar(long id) {
+        if (!agenda.cancelar(id, LocalDateTime.now(reloj)) && !"CANCELADA".equals(porId(id).estado())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "La cita ya comenzó.");
+        }
+    }
+
+    private void verificarEspecialidad(long especialidadId) {
+        if (!agenda.existeEspecialidad(especialidadId)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Especialidad no encontrada.");
+        }
+    }
+
+    private void verificarTurno(Turno turno, LocalDateTime ahora) {
+        verificarEspecialidad(turno.especialidadId());
+        if (!turno.fecha().atTime(turno.hora()).isAfter(ahora) || !agenda.horarioConfigurado(turno)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El turno debe ser futuro y estar en la agenda.");
+        }
+    }
+
+    private ResponseStatusException citaNoEditable(long id) {
+        porId(id);
+        return new ResponseStatusException(HttpStatus.CONFLICT, "La cita está cancelada o ya comenzó.");
+    }
+
+    private static ResponseStatusException turnoOcupado() {
+        return new ResponseStatusException(HttpStatus.CONFLICT, "El turno ya está reservado.");
+    }
+}

@@ -1,0 +1,10 @@
+package pe.edu.solidaridad.citas;
+
+import java.time.LocalDateTime;
+
+public record Cita(long id, long pacienteId, long especialidadId, LocalDateTime inicio, String estado) {
+
+    public String getCodigoReserva() {
+        return "CITA-" + id;
+    }
+}

@@ -1,0 +1,116 @@
+openapi: 3.1.0
+info:
+  title: Policlínico Solidaridad - Servicio de pacientes
+  version: 0.1.0
+servers:
+  - url: http://127.0.0.1:8080/api/v1
+paths:
+  /pacientes:
+    post:
+      summary: Registrar un paciente
+      operationId: registrarPaciente
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NuevoPaciente'
+      responses:
+        '201':
+          description: Paciente creado
+          headers:
+            Location:
+              description: Ruta para recuperar el paciente creado
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Paciente'
+        '400':
+          description: Los datos de entrada no son válidos
+        '409':
+          description: El DNI ya está registrado
+  /pacientes/buscar:
+    get:
+      summary: Buscar un paciente por DNI
+      operationId: buscarPacientePorDni
+      parameters:
+        - name: dni
+          in: query
+          required: true
+          schema:
+            $ref: '#/components/schemas/Dni'
+      responses:
+        '200':
+          $ref: '#/components/responses/PacienteEncontrado'
+        '400':
+          description: El DNI es obligatorio y debe tener ocho dígitos
+        '404':
+          description: Paciente no encontrado
+  /pacientes/{id}:
+    get:
+      summary: Buscar un paciente por identificador
+      operationId: buscarPacientePorId
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+      responses:
+        '200':
+          $ref: '#/components/responses/PacienteEncontrado'
+        '400':
+          description: El identificador debe ser un entero positivo
+        '404':
+          description: Paciente no encontrado
+components:
+  responses:
+    PacienteEncontrado:
+      description: Paciente encontrado
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Paciente'
+  schemas:
+    Dni:
+      type: string
+      pattern: '^[0-9]{8}$'
+      example: '01234567'
+    NuevoPaciente:
+      type: object
+      required: [dni, nombres, apellidos]
+      properties:
+        dni:
+          $ref: '#/components/schemas/Dni'
+        nombres:
+          type: string
+          maxLength: 100
+          pattern: '\S'
+        apellidos:
+          type: string
+          maxLength: 100
+          pattern: '\S'
+        telefono:
+          type: [string, 'null']
+          maxLength: 25
+        correo:
+          type: [string, 'null']
+          maxLength: 254
+          description: Correo electrónico opcional
+        direccion:
+          type: [string, 'null']
+          maxLength: 200
+    Paciente:
+      allOf:
+        - $ref: '#/components/schemas/NuevoPaciente'
+        - type: object
+          required: [id]
+          properties:
+            id:
+              type: integer
+              format: int64
+              minimum: 1

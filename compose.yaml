@@ -1,0 +1,19 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: solidaridad
+      POSTGRES_USER: solidaridad
+      POSTGRES_PASSWORD: solidaridad_local
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - datos_pacientes:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "solidaridad", "-d", "solidaridad"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  datos_pacientes:
