@@ -3,6 +3,7 @@ import { CalendarDays, ClipboardList, FilePlus2, Stethoscope, UserRound } from '
 import { mensaje, type Cita, type Consulta, type Especialidad, type Paciente, type PortalApi } from './api'
 import { Encabezado } from './Encabezado'
 import { BuscarPaciente } from './Pacientes'
+import { RecetaConsulta } from './Receta'
 import { fechaCita, horaCita } from './time'
 import { Aviso, Cargando, Modal } from './ui'
 
@@ -86,15 +87,7 @@ function HistoriaPaciente({ api, paciente, volver }: {
       <section className="tarjeta" aria-labelledby="historia-titulo">
         <div className="tarjeta-cabecera"><ClipboardList size={20} aria-hidden /><h2 id="historia-titulo">Historia clínica</h2></div>
         {consultas.length > 0 ? <div className="historia-lista">
-          {consultas.map(consulta => <details key={consulta.id}>
-            <summary>{consulta.motivo} <small>CITA-{consulta.citaId} · {fechaRegistro.format(new Date(consulta.registradaEn))}</small></summary>
-            <dl className="historia-detalle">
-              <div><dt>Médico</dt><dd>{consulta.medico}</dd></div>
-              <div><dt>Diagnóstico</dt><dd>{consulta.diagnostico}</dd></div>
-              {consulta.sintomas && <div><dt>Síntomas</dt><dd>{consulta.sintomas}</dd></div>}
-              {consulta.observaciones && <div><dt>Observaciones</dt><dd>{consulta.observaciones}</dd></div>}
-            </dl>
-          </details>)}
+          {consultas.map(consulta => <DetalleConsulta key={consulta.id} api={api} consulta={consulta} />)}
         </div> : <div className="vacio">
           <span className="vacio-icono"><Stethoscope size={27} aria-hidden /></span>
           <h3>Todavía no hay consultas registradas</h3>
@@ -111,6 +104,20 @@ function HistoriaPaciente({ api, paciente, volver }: {
       actualizar(v => v + 1)
     }} />}
   </>
+}
+
+function DetalleConsulta({ api, consulta }: { api: PortalApi; consulta: Consulta }) {
+  const [abierta, setAbierta] = useState(false)
+  return <details onToggle={e => setAbierta(e.currentTarget.open)}>
+    <summary>{consulta.motivo} <small>CITA-{consulta.citaId} · {fechaRegistro.format(new Date(consulta.registradaEn))}</small></summary>
+    <dl className="historia-detalle">
+      <div><dt>Médico</dt><dd>{consulta.medico}</dd></div>
+      <div><dt>Diagnóstico</dt><dd>{consulta.diagnostico}</dd></div>
+      {consulta.sintomas && <div><dt>Síntomas</dt><dd>{consulta.sintomas}</dd></div>}
+      {consulta.observaciones && <div><dt>Observaciones</dt><dd>{consulta.observaciones}</dd></div>}
+    </dl>
+    {abierta && <RecetaConsulta api={api} consulta={consulta} />}
+  </details>
 }
 
 function RegistrarConsulta({ api, cita, cerrar, guardada }: {

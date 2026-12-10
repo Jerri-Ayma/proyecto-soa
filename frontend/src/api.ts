@@ -15,6 +15,10 @@ export type Cita = {
 export type Usuario = { id: number; usuario: string; rol: Rol; activo: boolean }
 export type DatosConsulta = { motivo: string; sintomas: string | null; diagnostico: string; observaciones: string | null }
 export type Consulta = DatosConsulta & { id: number; pacienteId: number; citaId: number; medico: string; registradaEn: string }
+export type Medicamento = { nombre: string; dosis: string; frecuencia: string; duracion: string }
+export type Receta = {
+  id: number; codigo: string; consultaId: number; medico: string; emitidaEn: string; medicamentos: Medicamento[]
+}
 
 export class ApiError extends Error {
   constructor(public readonly status: number, message: string) { super(message) }
@@ -87,6 +91,12 @@ export function api(token: string, onUnauthorized: () => void) {
       run<Consulta>('/historias/paciente/' + cita.pacienteId + '/consultas', {
         method: 'POST',
         body: { ...datos, citaId: cita.id, especialidadId: cita.especialidadId, inicioCita: cita.inicio },
+      }),
+    receta: (pacienteId: number, consultaId: number, signal?: AbortSignal) =>
+      run<{ receta: Receta | null }>(`/historias/paciente/${pacienteId}/consultas/${consultaId}/receta`, { signal }),
+    emitirReceta: (pacienteId: number, consultaId: number, medicamentos: Medicamento[]) =>
+      run<Receta>(`/historias/paciente/${pacienteId}/consultas/${consultaId}/receta`, {
+        method: 'POST', body: { medicamentos },
       }),
   }
 }
