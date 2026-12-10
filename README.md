@@ -1,6 +1,6 @@
 # Paso 1 · Servicio de pacientes
 
-Primera entrega del proyecto SOA del Policlínico Solidaridad. Permite registrar un paciente y consultarlo por DNI o ID. Usa datos ficticios y ejecuta la API en tu equipo. La autenticación con JWT, el gateway y las citas entran en los siguientes pasos.
+Este módulo del proyecto SOA del Policlínico Solidaridad permite registrar y consultar pacientes. El proyecto también incluye [citas](servicios/citas/README.md) y [autenticación con API Gateway](PASO-3.md). Usa datos ficticios y sigue la guía del paso 3 para arrancar y probar todos los servicios con PostgreSQL local.
 
 ## 1. Abrir el proyecto en IntelliJ IDEA Community 2025.1.1.1
 
@@ -26,14 +26,15 @@ Si ya tienes PostgreSQL, puedes usar una base vacía creada para esta práctica.
 
 ## 3. Ejecutar la API
 
-Abre `PacientesApplication.java` en `src/main/java/pe/edu/solidaridad/pacientes` y pulsa el triángulo verde junto a `main`. Usa **Run 'PacientesApplication.main()'**. Flyway aplicará la migración `V1` al iniciar por primera vez. La consola debería indicar que la aplicación arrancó en `127.0.0.1:8080`. Si ese puerto está ocupado, configura `SERVER_PORT=8081` y cambia el puerto en los comandos de prueba manual.
+Abre `PacientesApplication.java` en `src/main/java/pe/edu/solidaridad/pacientes` y pulsa el triángulo verde junto a `main`. Usa **Run 'PacientesApplication.main()'**. Flyway aplicará la migración `V1` al iniciar por primera vez. La consola debería indicar que la aplicación arrancó en `127.0.0.1:8080`.
 
 ## 4. Probar desde PowerShell y comprobar la fila en SQL
 
-Con la API en ejecución, abre otra terminal y usa estos comandos. El DNI ficticio empieza con cero para verificar que el sistema lo conserva. Si vuelves a ejecutar el bloque completo, cambia el DNI a otro ficticio de ocho dígitos.
+Con la API y el gateway en ejecución, inicia sesión con una cuenta de recepción y asigna su token de acceso a `$token` en PowerShell. El DNI ficticio empieza con cero para verificar que el sistema lo conserva. Si vuelves a ejecutar el bloque completo, cambia el DNI a otro ficticio de ocho dígitos. Consulta la [guía de autenticación](PASO-3.md) para ver las rutas de inicio de sesión y usuarios.
 
 ```powershell
-$base = 'http://127.0.0.1:8080/api/v1/pacientes'
+$base = 'http://127.0.0.1:8090/api/v1/pacientes'
+$autorizacion = "Authorization: Bearer $token"
 $dni = '01234567'
 $paciente = @{
     dni = $dni
@@ -41,11 +42,11 @@ $paciente = @{
     apellidos = 'Demo'
     correo = 'ana@example.test'
 } | ConvertTo-Json -Compress
-$paciente | curl.exe -i -X POST $base -H 'Content-Type: application/json' --data-binary '@-'
-curl.exe -i "$base/buscar?dni=$dni"
-$paciente | curl.exe -i -X POST $base -H 'Content-Type: application/json' --data-binary '@-'
-curl.exe -i "$base/buscar?dni=123"
-curl.exe -i "$base/buscar?dni=99999999"
+$paciente | curl.exe -i -X POST $base -H $autorizacion -H 'Content-Type: application/json' --data-binary '@-'
+curl.exe -i "$base/buscar?dni=$dni" -H $autorizacion
+$paciente | curl.exe -i -X POST $base -H $autorizacion -H 'Content-Type: application/json' --data-binary '@-'
+curl.exe -i "$base/buscar?dni=123" -H $autorizacion
+curl.exe -i "$base/buscar?dni=99999999" -H $autorizacion
 ```
 
 Los códigos esperados son **201**, **200**, **409**, **400** y **404**, en ese orden. En el `201` aparece una cabecera `Location`. Haz otro `GET` con la ruta devuelta para comprobar la búsqueda por ID.

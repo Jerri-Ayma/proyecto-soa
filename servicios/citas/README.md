@@ -14,10 +14,10 @@ La agenda de demostración usa hora de Lima y tres especialidades, con un cupo p
 
 ## Prueba en PowerShell
 
-Desde la raíz del proyecto, ejecuta la prueba con un paciente ficticio ya registrado. Si tienes la paciente del paso 1 con ID 1, usa el valor del ejemplo.
+Ejecuta el [flujo del paso 3](../../PASO-3.md) para probar citas con autenticación. Si ya tienes un token de recepción en `$token`, puedes probar solo citas desde la raíz con un paciente ficticio ya registrado.
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\servicios\citas\probar-citas.ps1 -PacienteId 1
+& .\servicios\citas\probar-citas.ps1 -PacienteId 1 -Token $token
 ```
 
 La prueba consulta horarios, crea una cita de práctica, confirma el `409` al pedir el mismo turno, consulta por ID y paciente, reprograma y cancela la cita de práctica. La cancelación libera el turno y mantiene el historial.

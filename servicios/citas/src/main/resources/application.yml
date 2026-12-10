@@ -14,6 +14,13 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${AUTH_ISSUER:http://127.0.0.1:8082}
+          jwk-set-uri: ${AUTH_JWKS:http://127.0.0.1:8082/.well-known/jwks.json}
+          audiences: solidaridad-api
 
 pacientes:
   base-url: ${PACIENTES_URL:http://127.0.0.1:8080}

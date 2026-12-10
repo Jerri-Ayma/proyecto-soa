@@ -1,0 +1,21 @@
+server:
+  address: 127.0.0.1
+  port: ${SERVER_PORT:8082}
+
+spring:
+  application:
+    name: autenticacion
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://127.0.0.1:5432/solidaridad}
+    username: ${DB_USER:solidaridad}
+    password: ${DB_PASSWORD}
+  flyway:
+    default-schema: autenticacion
+  mvc:
+    problemdetails:
+      enabled: true
+
+autenticacion:
+  emisor: ${AUTH_ISSUER:http://127.0.0.1:8082}
+  administrador: ${AUTH_ADMIN_USERNAME:admin}
+  clave-inicial: ${AUTH_ADMIN_PASSWORD:}

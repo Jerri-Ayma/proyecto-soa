@@ -1,0 +1,31 @@
+package pe.edu.solidaridad.gateway;
+
+import jakarta.servlet.DispatcherType;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
+import org.springframework.security.config.Customizer;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.web.SecurityFilterChain;
+
+@Configuration
+class SeguridadGateway {
+
+    @Bean
+    SecurityFilterChain acceso(HttpSecurity http) {
+        return http
+                .csrf(csrf -> csrf.disable())
+                .sessionManagement(sesiones -> sesiones.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .authorizeHttpRequests(reglas -> reglas
+                        .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/login").permitAll()
+                        .requestMatchers("/api/v1/usuarios", "/api/v1/usuarios/**").hasAuthority("SCOPE_admin")
+                        .requestMatchers("/api/v1/pacientes", "/api/v1/pacientes/**",
+                                "/api/v1/citas", "/api/v1/citas/**", "/api/v1/especialidades")
+                                .hasAuthority("SCOPE_recepcion")
+                        .anyRequest().denyAll())
+                .oauth2ResourceServer(oauth -> oauth.jwt(Customizer.withDefaults()))
+                .build();
+    }
+}

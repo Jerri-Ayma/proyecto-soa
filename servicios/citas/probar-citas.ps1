@@ -1,6 +1,7 @@
 param(
     [ValidateRange(1, [long]::MaxValue)][long]$PacienteId = 1,
-    [string]$CitasUrl = 'http://127.0.0.1:8081/api/v1'
+    [string]$CitasUrl = 'http://127.0.0.1:8090/api/v1',
+    [Parameter(Mandatory)][string]$Token
 )
 
 $ErrorActionPreference = 'Stop'
@@ -12,6 +13,7 @@ function Invoke-CitasApi {
         Method = $Method
         Uri = "$CitasUrl$Path"
         UseBasicParsing = $true
+        Headers = @{ Authorization = "Bearer $Token" }
     }
     if ($null -ne $Body) {
         $request.ContentType = 'application/json'
