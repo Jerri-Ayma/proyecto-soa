@@ -1,0 +1,87 @@
+export type Rol = 'ADMIN' | 'RECEPCION'
+export type Sesion = { accessToken: string; expiresIn: number; rol: Rol }
+export type Paciente = {
+  id: number; dni: string; nombres: string; apellidos: string
+  telefono: string | null; correo: string | null; direccion: string | null
+}
+export type DatosPaciente = Omit<Paciente, 'id'>
+export type Especialidad = { id: number; nombre: string }
+export type Turno = { especialidadId: number; fecha: string; hora: string }
+export type Cita = {
+  id: number; pacienteId: number; especialidadId: number; inicio: string
+  codigoReserva: string; estado: 'PROGRAMADA' | 'CANCELADA'
+}
+export type Usuario = { id: number; usuario: string; rol: Rol; activo: boolean }
+
+export class ApiError extends Error {
+  constructor(public readonly status: number, message: string) { super(message) }
+}
+
+async function request<T>(path: string, options: {
+  token?: string; method?: string; body?: unknown; signal?: AbortSignal
+} = {}): Promise<T> {
+  const headers = new Headers({ Accept: 'application/json, application/problem+json' })
+  if (options.token) headers.set('Authorization', 'Bearer ' + options.token)
+  if (options.body !== undefined) headers.set('Content-Type', 'application/json')
+  let response: Response
+  try {
+    response = await fetch('/api/v1' + path, {
+      method: options.method ?? 'GET',
+      signal: options.signal,
+      headers,
+      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+    })
+  } catch (error) {
+    if (options.signal?.aborted) throw error
+    throw new ApiError(0, 'No se pudo conectar con el portal. Comprueba que el Gateway esté en ejecución.')
+  }
+  if (!response.ok) {
+    const detail = await response.json().catch(() => null) as { detail?: string } | null
+    const message = response.status >= 500
+      ? detail?.detail && response.status === 503 ? detail.detail : 'El servicio no está disponible. Vuelve a intentarlo.'
+      : detail?.detail || ({
+        400: 'Revisa los datos ingresados.',
+        401: 'La sesión no es válida o ha vencido.',
+        403: 'Tu rol no tiene permiso para realizar esta operación.',
+        404: 'No se encontró el registro.',
+        409: 'El registro ya existe o el horario está ocupado.',
+      } as Record<number, string>)[response.status] || 'No se pudo completar la solicitud.'
+    throw new ApiError(response.status, message)
+  }
+  return (response.status === 204 ? undefined : await response.json()) as T
+}
+
+export function login(usuario: string, clave: string) {
+  return request<Sesion>('/auth/login', { method: 'POST', body: { usuario, clave } })
+}
+
+export function api(token: string, onUnauthorized: () => void) {
+  const run = async <T>(path: string, options: Omit<NonNullable<Parameters<typeof request>[1]>, 'token'> = {}) => {
+    try { return await request<T>(path, { ...options, token }) }
+    catch (error) {
+      if (error instanceof ApiError && error.status === 401) onUnauthorized()
+      throw error
+    }
+  }
+  return {
+    buscarPaciente: (dni: string, signal?: AbortSignal) =>
+      run<Paciente>('/pacientes/buscar?dni=' + encodeURIComponent(dni), { signal }),
+    crearPaciente: (body: DatosPaciente) => run<Paciente>('/pacientes', { method: 'POST', body }),
+    especialidades: (signal?: AbortSignal) => run<Especialidad[]>('/especialidades', { signal }),
+    citasPaciente: (id: number, signal?: AbortSignal) => run<Cita[]>('/citas/paciente/' + id, { signal }),
+    disponibilidad: (especialidadId: number, fecha: string, signal?: AbortSignal) =>
+      run<string[]>('/citas/disponibilidad?' + new URLSearchParams({ especialidadId: String(especialidadId), fecha }), { signal }),
+    reservar: (pacienteId: number, turno: Turno) =>
+      run<Cita>('/citas', { method: 'POST', body: { pacienteId, turno } }),
+    reprogramar: (id: number, turno: Turno) => run<Cita>('/citas/' + id, { method: 'PUT', body: turno }),
+    cancelar: (id: number) => run<void>('/citas/' + id, { method: 'DELETE' }),
+    usuarios: (signal?: AbortSignal) => run<Usuario[]>('/usuarios', { signal }),
+    crearRecepcion: (usuario: string, clave: string) =>
+      run<Usuario>('/usuarios', { method: 'POST', body: { usuario, clave, rol: 'RECEPCION' } }),
+  }
+}
+
+export type PortalApi = ReturnType<typeof api>
+export function mensaje(error: unknown) {
+  return error instanceof ApiError ? error.message : 'Ocurrió un error al procesar la solicitud.'
+}

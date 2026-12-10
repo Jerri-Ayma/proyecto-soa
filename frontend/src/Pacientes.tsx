@@ -1,0 +1,138 @@
+import { useState, type FormEvent } from 'react'
+import { ArrowRight, CalendarPlus, ContactRound, IdCard, Mail, MapPin, Phone, Search, UserPlus, UserRound } from 'lucide-react'
+import { ApiError, mensaje, type DatosPaciente, type Paciente, type PortalApi } from './api'
+import { Aviso, Modal } from './ui'
+import { Encabezado } from './Encabezado'
+
+const dniValido = /^[0-9]{8}$/
+
+export function Pacientes({ api, paciente, seleccionar, irCitas }: {
+  api: PortalApi; paciente: Paciente | null; seleccionar: (paciente: Paciente | null) => void
+  irCitas: (reservar: boolean) => void
+}) {
+  return <>
+    <Encabezado titulo="Pacientes" descripcion="Busca por DNI para consultar una ficha o registrar un paciente." />
+    <div className="pacientes-grid">
+      <BuscarPaciente api={api} paciente={paciente} seleccionar={seleccionar} />
+      <section className="tarjeta ficha" aria-labelledby="titulo-ficha">
+        <div className="tarjeta-cabecera"><ContactRound size={20} aria-hidden /><h2 id="titulo-ficha">Ficha del paciente</h2></div>
+        {paciente ? <div className="ficha-contenido">
+          <div className="ficha-identidad">
+            <span className="ficha-avatar" aria-hidden>{(paciente.nombres[0] + paciente.apellidos[0]).toUpperCase()}</span>
+            <div><h3>{paciente.nombres} {paciente.apellidos}</h3><span>DNI {paciente.dni}</span></div>
+          </div>
+          <dl className="ficha-datos">
+            <div><dt><Phone size={16} aria-hidden />Teléfono</dt><dd>{paciente.telefono || '—'}</dd></div>
+            <div><dt><Mail size={16} aria-hidden />Correo</dt><dd>{paciente.correo || '—'}</dd></div>
+            <div><dt><MapPin size={16} aria-hidden />Dirección</dt><dd>{paciente.direccion || '—'}</dd></div>
+          </dl>
+          <div className="ficha-acciones">
+            <button type="button" className="boton boton-primario" onClick={() => irCitas(true)}>
+              <CalendarPlus size={17} aria-hidden />Reservar cita
+            </button>
+            <button type="button" className="boton boton-secundario" onClick={() => irCitas(false)}>
+              Ver citas <ArrowRight size={17} aria-hidden />
+            </button>
+          </div>
+        </div> : <div className="vacio ficha-vacia">
+          <div className="vacio-icono"><UserRound size={29} strokeWidth={1.6} aria-hidden /></div>
+          <h3>Sin paciente seleccionado</h3>
+          <p>La ficha aparecerá aquí después de la búsqueda.</p>
+        </div>}
+      </section>
+    </div>
+  </>
+}
+
+export function BuscarPaciente({ api, paciente, seleccionar }: {
+  api: PortalApi; paciente: Paciente | null; seleccionar: (paciente: Paciente | null) => void
+}) {
+  const [dni, setDni] = useState(paciente?.dni ?? '')
+  const [buscando, setBuscando] = useState(false)
+  const [ausente, setAusente] = useState('')
+  const [error, setError] = useState('')
+  const [registro, setRegistro] = useState<string | null>(null)
+
+  async function buscar(e: FormEvent) {
+    e.preventDefault()
+    if (buscando) return
+    if (!dniValido.test(dni)) { setError('Ingresa un DNI de ocho dígitos.'); return }
+    setError('')
+    setAusente('')
+    setBuscando(true)
+    seleccionar(null)
+    try { seleccionar(await api.buscarPaciente(dni)) }
+    catch (err) {
+      if (err instanceof ApiError && err.status === 404) setAusente(dni)
+      else setError(mensaje(err))
+    } finally { setBuscando(false) }
+  }
+
+  return <section className="tarjeta busqueda">
+    <div className="tarjeta-cabecera"><Search size={20} aria-hidden /><h2>Buscar paciente</h2></div>
+    <form className="tarjeta-cuerpo busqueda-form" onSubmit={buscar}>
+      <label className="campo flex-1">
+        <span>DNI del paciente</span>
+        <span className="input-icono"><IdCard size={18} aria-hidden />
+          <input value={dni} onChange={e => { setDni(e.target.value.replace(/[^0-9]/g, '')); setAusente(''); setError('') }}
+            inputMode="numeric" maxLength={8} pattern="[0-9]{8}" required placeholder="Ej. 01234567" disabled={buscando} />
+        </span>
+      </label>
+      <button className="boton boton-primario" disabled={buscando}><Search size={17} aria-hidden />{buscando ? 'Buscando…' : 'Buscar'}</button>
+    </form>
+    {error && <div className="tarjeta-mensaje"><Aviso>{error}</Aviso></div>}
+    {ausente ? <div className="busqueda-resultado">
+      <div><strong>No encontramos ese DNI</strong><p>Registra al paciente para agendar su primera cita.</p></div>
+      <button type="button" className="boton boton-secundario" onClick={() => setRegistro(ausente)}><UserPlus size={17} aria-hidden />Registrar paciente</button>
+    </div> : <div className="busqueda-pie">
+      <span>¿El paciente aún no tiene ficha?</span>
+      <button type="button" className="boton boton-enlace" disabled={buscando} onClick={() => setRegistro(dni)}>
+        <UserPlus size={17} aria-hidden />Registrar paciente
+      </button>
+    </div>}
+    {registro !== null && <Registro api={api} dni={registro} cerrar={() => setRegistro(null)} guardado={nuevo => {
+      setDni(nuevo.dni); setAusente(''); setError(''); setRegistro(null); seleccionar(nuevo)
+    }} />}
+  </section>
+}
+
+function Registro({ api, dni, cerrar, guardado }: {
+  api: PortalApi; dni: string; cerrar: () => void; guardado: (paciente: Paciente) => void
+}) {
+  const [ocupado, setOcupado] = useState(false)
+  const [error, setError] = useState('')
+  async function registrar(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    if (ocupado) return
+    const form = new FormData(e.currentTarget)
+    const texto = (campo: string) => String(form.get(campo) || '').trim()
+    const datos: DatosPaciente = {
+      dni: texto('dni'), nombres: texto('nombres'), apellidos: texto('apellidos'),
+      telefono: texto('telefono') || null, correo: texto('correo') || null, direccion: texto('direccion') || null,
+    }
+    if (!datos.nombres || !datos.apellidos) { setError('Ingresa los nombres y apellidos del paciente.'); return }
+    setOcupado(true)
+    setError('')
+    try { guardado(await api.crearPaciente(datos)) }
+    catch (err) { setError(mensaje(err)) }
+    finally { setOcupado(false) }
+  }
+  return <Modal titulo="Registrar paciente" cerrar={cerrar} ocupado={ocupado}>
+    <form className="modal-cuerpo" onSubmit={registrar}>
+      <label className="campo"><span>DNI</span><input name="dni" defaultValue={dni} inputMode="numeric" pattern="[0-9]{8}"
+        maxLength={8} required placeholder="Ocho dígitos" autoFocus /></label>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <label className="campo"><span>Nombres</span><input name="nombres" required maxLength={100} /></label>
+        <label className="campo"><span>Apellidos</span><input name="apellidos" required maxLength={100} /></label>
+        <label className="campo"><span>Teléfono <small>(opcional)</small></span><input name="telefono" type="tel" maxLength={25} /></label>
+        <label className="campo"><span>Correo <small>(opcional)</small></span><input name="correo" type="email" maxLength={254} /></label>
+      </div>
+      <label className="campo"><span>Dirección <small>(opcional)</small></span><input name="direccion" maxLength={200} /></label>
+      {error && <Aviso>{error}</Aviso>}
+      <div className="modal-acciones">
+        <button type="button" className="boton boton-secundario" disabled={ocupado} onClick={cerrar}>Volver</button>
+        <button className="boton boton-primario" disabled={ocupado}>{ocupado ? 'Guardando…' : 'Guardar paciente'}</button>
+      </div>
+    </form>
+  </Modal>
+}
