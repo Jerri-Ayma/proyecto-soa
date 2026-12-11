@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { CalendarDays, CalendarPlus, Clock3, Pencil, UserRound, XCircle } from 'lucide-react'
-import { ApiError, mensaje, type Cita, type Especialidad, type Paciente, type PortalApi } from './api'
+import { ApiError, mensaje, nombreModalidad, type Cita, type Especialidad, type Modalidad, type Paciente, type PortalApi } from './api'
 import { Encabezado } from './Encabezado'
 import { EstadoPagoCita } from './EstadoPagoCita'
 import { fechaCita, horaCita, horaCorta, hoyEnLima, sePuedeEditar } from './time'
@@ -69,11 +69,12 @@ export default function Citas({ api, paciente, abrirReserva, volver }: {
         <button type="button" className="boton boton-secundario" onClick={() => actualizar(v => v + 1)}>Volver a cargar</button>
       </div> : visibles.length ? <div className="tabla-scroll">
         <table className="tabla">
-          <thead><tr><th scope="col">Reserva</th><th scope="col">Especialidad</th><th scope="col">Fecha y hora</th>
+          <thead><tr><th scope="col">Reserva</th><th scope="col">Especialidad</th><th scope="col">Modalidad</th><th scope="col">Fecha y hora</th>
             <th scope="col">Estado</th><th scope="col">Pago</th><th scope="col"><span className="sr-only">Acciones</span></th></tr></thead>
           <tbody>{visibles.map(cita => <tr key={cita.id}>
             <th scope="row">{cita.codigoReserva}</th>
             <td>{especialidades.find(e => e.id === cita.especialidadId)?.nombre ?? 'Especialidad ' + cita.especialidadId}</td>
+            <td>{nombreModalidad[cita.modalidad]}</td>
             <td><span>{fechaCita(cita.inicio)}</span><small>{horaCita(cita.inicio)}</small></td>
             <td><span className={'estado ' + estados[cita.estado].estilo}>{estados[cita.estado].etiqueta}</span></td>
             <td><EstadoPagoCita cita={cita} /></td>
@@ -114,6 +115,7 @@ function EditorCita({ api, paciente, catalogo, cita, cerrar, guardado }: {
   cerrar: () => void; guardado: (cita: Cita) => void
 }) {
   const [especialidadId, setEspecialidad] = useState(cita?.especialidadId ?? catalogo[0].id)
+  const [modalidad, setModalidad] = useState<Modalidad>(cita?.modalidad ?? 'PRESENCIAL')
   const [fecha, setFecha] = useState(cita?.inicio.slice(0, 10) ?? hoyEnLima())
   const [hora, setHora] = useState(cita ? horaCita(cita.inicio) : '')
   const [turnos, setTurnos] = useState<string[]>([])
@@ -158,7 +160,7 @@ function EditorCita({ api, paciente, catalogo, cita, cerrar, guardado }: {
     setError('')
     setOcupado(true)
     try {
-      const turno = { especialidadId, fecha, hora }
+      const turno = { especialidadId, fecha, hora, modalidad }
       const guardada = cita ? await api.reprogramar(cita.id, turno) : await api.reservar(paciente.id, turno)
       guardado(guardada)
     } catch (err) {
@@ -182,6 +184,14 @@ function EditorCita({ api, paciente, catalogo, cita, cerrar, guardado }: {
         <label className="campo"><span>Fecha de la cita</span><input type="date" min={hoyEnLima()} required value={fecha} disabled={ocupado}
           onChange={e => { limpiarTurno(); setFecha(e.target.value) }} /></label>
       </div>
+      <label className="campo"><span>Modalidad</span>
+        <select value={modalidad} disabled={ocupado} onChange={e => setModalidad(
+          e.target.value === 'TELECONSULTA' ? 'TELECONSULTA' : 'PRESENCIAL',
+        )}>
+          <option value="PRESENCIAL">Presencial</option>
+          <option value="TELECONSULTA">Teleconsulta</option>
+        </select>
+      </label>
       <fieldset className="turnos" disabled={ocupado}>
         <legend>Horarios disponibles <small>Hora de Lima</small></legend>
         {!fecha ? <p className="muted">Elige la fecha de la cita.</p> : cargando ? <Cargando texto="Consultando horarios…" /> :

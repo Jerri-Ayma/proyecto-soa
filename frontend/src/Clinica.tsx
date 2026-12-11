@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { CalendarDays, ClipboardList, FilePlus2, Stethoscope, UserRound } from 'lucide-react'
-import { mensaje, type Cita, type Consulta, type Especialidad, type Paciente, type PortalApi } from './api'
+import { CalendarDays, ClipboardList, FilePlus2, Stethoscope, UserRound, Video } from 'lucide-react'
+import { mensaje, nombreModalidad, type Cita, type Consulta, type Especialidad, type Paciente, type PortalApi } from './api'
 import { Encabezado } from './Encabezado'
 import { EstadoPagoCita } from './EstadoPagoCita'
 import { BuscarPaciente } from './Pacientes'
@@ -34,7 +34,7 @@ function HistoriaPaciente({ api, paciente, volver }: {
   const [especialidades, setEspecialidades] = useState<Especialidad[]>([])
   const [carga, setCarga] = useState({ cargando: true, error: '' })
   const [version, actualizar] = useState(0)
-  const [seleccion, setSeleccion] = useState<Cita | null>(null)
+  const [seleccion, setSeleccion] = useState<{ cita: Cita; vista: 'sala' | 'consulta' } | null>(null)
   const [noticia, setNoticia] = useState('')
 
   useEffect(() => {
@@ -73,17 +73,25 @@ function HistoriaPaciente({ api, paciente, volver }: {
           </button>
         </div>
         {citas.length > 0 ? <div className="tabla-scroll"><table className="tabla">
-          <thead><tr><th scope="col">Reserva</th><th scope="col">Especialidad</th><th scope="col">Fecha y hora</th>
+          <thead><tr><th scope="col">Reserva</th><th scope="col">Especialidad</th><th scope="col">Modalidad</th><th scope="col">Fecha y hora</th>
             <th scope="col">Pago</th><th scope="col"><span className="sr-only">Acciones</span></th></tr></thead>
           <tbody>{citas.map(cita => <tr key={cita.id}>
             <th scope="row">{cita.codigoReserva}</th>
             <td>{especialidades.find(e => e.id === cita.especialidadId)?.nombre ?? 'Especialidad ' + cita.especialidadId}</td>
+            <td>{nombreModalidad[cita.modalidad]}</td>
             <td>{fechaCita(cita.inicio)}<small>{horaCita(cita.inicio)}</small></td>
             <td><EstadoPagoCita cita={cita} /></td>
-            <td>{cita.pagoRegistrado ? <div className="acciones-tabla"><button type="button" className="boton boton-primario"
-              aria-label={'Registrar consulta ' + cita.codigoReserva} onClick={() => setSeleccion(cita)}>
-              <FilePlus2 size={16} aria-hidden />Registrar consulta
-            </button></div> : <span className="text-sm text-muted">Registrar pago en Caja</span>}</td>
+            <td>{cita.pagoRegistrado ? <div className="acciones-tabla">
+              {cita.modalidad === 'TELECONSULTA' ?
+                <button type="button" className="boton boton-primario" aria-label={'Abrir sala ' + cita.codigoReserva}
+                  onClick={() => setSeleccion({ cita, vista: 'sala' })}>
+                  <Video size={16} aria-hidden />Abrir sala
+                </button> :
+                <button type="button" className="boton boton-primario" aria-label={'Registrar consulta ' + cita.codigoReserva}
+                  onClick={() => setSeleccion({ cita, vista: 'consulta' })}>
+                  <FilePlus2 size={16} aria-hidden />Registrar consulta
+                </button>}
+            </div> : <span className="text-sm text-muted">Registrar pago en Caja</span>}</td>
           </tr>)}</tbody>
         </table></div> : <div className="vacio">
           <span className="vacio-icono"><CalendarDays size={27} aria-hidden /></span>
@@ -102,11 +110,13 @@ function HistoriaPaciente({ api, paciente, volver }: {
         </div>}
       </section>
     </div>}
-    {seleccion && <RegistrarConsulta api={api} cita={seleccion} cerrar={() => {
+    {seleccion?.vista === 'sala' && <SalaTeleconsulta cita={seleccion.cita} paciente={paciente}
+      cerrar={() => setSeleccion(null)} continuar={() => setSeleccion({ cita: seleccion.cita, vista: 'consulta' })} />}
+    {seleccion?.vista === 'consulta' && <RegistrarConsulta api={api} cita={seleccion.cita} cerrar={() => {
       setSeleccion(null)
       actualizar(v => v + 1)
     }} guardada={() => {
-      setNoticia('Consulta registrada. La cita ' + seleccion.codigoReserva + ' quedó atendida.')
+      setNoticia('Consulta registrada. La cita ' + seleccion.cita.codigoReserva + ' quedó atendida.')
       setSeleccion(null)
       actualizar(v => v + 1)
     }} />}
@@ -119,6 +129,7 @@ function DetalleConsulta({ api, consulta }: { api: PortalApi; consulta: Consulta
     <summary>{consulta.motivo} <small>CITA-{consulta.citaId} · {fechaRegistro.format(new Date(consulta.registradaEn))}</small></summary>
     <dl className="historia-detalle">
       <div><dt>Médico</dt><dd>{consulta.medico}</dd></div>
+      <div><dt>Modalidad</dt><dd>{nombreModalidad[consulta.modalidad]}</dd></div>
       <div><dt>Diagnóstico</dt><dd>{consulta.diagnostico}</dd></div>
       {consulta.sintomas && <div><dt>Síntomas</dt><dd>{consulta.sintomas}</dd></div>}
       {consulta.observaciones && <div><dt>Observaciones</dt><dd>{consulta.observaciones}</dd></div>}
@@ -128,6 +139,25 @@ function DetalleConsulta({ api, consulta }: { api: PortalApi; consulta: Consulta
       <ExamenesConsulta api={api} consulta={consulta} />
     </>}
   </details>
+}
+
+function SalaTeleconsulta({ cita, paciente, cerrar, continuar }: {
+  cita: Cita; paciente: Paciente; cerrar: () => void; continuar: () => void
+}) {
+  return <Modal titulo="Sala de demostración" cerrar={cerrar}>
+    <div className="modal-cuerpo">
+      <div className="rounded-xl border border-linea bg-papel px-4 py-6 text-center">
+        <Video className="mx-auto mb-3 text-violeta" size={30} aria-hidden />
+        <p className="font-semibold">{paciente.nombres} {paciente.apellidos}</p>
+        <p className="mt-1 text-sm text-muted">{cita.codigoReserva} · {fechaCita(cita.inicio)} · {horaCita(cita.inicio)}</p>
+      </div>
+      <p className="text-sm text-muted">La sala simula una teleconsulta. Aquí puedes continuar al registro de la atención.</p>
+      <div className="modal-acciones">
+        <button type="button" className="boton boton-secundario" onClick={cerrar}>Cerrar sala</button>
+        <button type="button" className="boton boton-primario" onClick={continuar}>Registrar consulta</button>
+      </div>
+    </div>
+  </Modal>
 }
 
 function RegistrarConsulta({ api, cita, cerrar, guardada }: {
@@ -156,7 +186,7 @@ function RegistrarConsulta({ api, cita, cerrar, guardada }: {
 
   return <Modal titulo="Registrar consulta" cerrar={cerrar} ocupado={ocupado}>
     <form className="modal-cuerpo" onSubmit={guardar}>
-      <p className="muted">{cita.codigoReserva} · {fechaCita(cita.inicio)} · {horaCita(cita.inicio)}</p>
+      <p className="muted">{cita.codigoReserva} · {nombreModalidad[cita.modalidad]} · {fechaCita(cita.inicio)} · {horaCita(cita.inicio)}</p>
       <label className="campo"><span>Motivo de consulta</span><input name="motivo" required maxLength={200} disabled={ocupado} autoFocus /></label>
       <label className="campo"><span>Síntomas <small>(opcional)</small></span><textarea name="sintomas" maxLength={2000} disabled={ocupado} /></label>
       <label className="campo"><span>Diagnóstico</span><textarea name="diagnostico" maxLength={1000} required disabled={ocupado} /></label>

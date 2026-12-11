@@ -10,15 +10,20 @@ export type Paciente = {
 }
 export type DatosPaciente = Omit<Paciente, 'id'>
 export type Especialidad = { id: number; nombre: string }
-export type Turno = { especialidadId: number; fecha: string; hora: string }
+export const nombreModalidad = { PRESENCIAL: 'Presencial', TELECONSULTA: 'Teleconsulta' } as const
+export type Modalidad = keyof typeof nombreModalidad
+export type Turno = { especialidadId: number; fecha: string; hora: string; modalidad?: Modalidad }
 export type Cita = {
   id: number; pacienteId: number; especialidadId: number; inicio: string
   codigoReserva: string; estado: 'PROGRAMADA' | 'CANCELADA' | 'ATENDIDA'; pagoRegistrado: boolean
+  modalidad: Modalidad
 }
 export type ResumenCitas = { programadas: number; atendidas: number; canceladas: number }
 export type Usuario = { id: number; usuario: string; rol: Rol; activo: boolean }
 export type DatosConsulta = { motivo: string; sintomas: string | null; diagnostico: string; observaciones: string | null }
-export type Consulta = DatosConsulta & { id: number; pacienteId: number; citaId: number; medico: string; registradaEn: string }
+export type Consulta = DatosConsulta & {
+  id: number; pacienteId: number; citaId: number; medico: string; registradaEn: string; modalidad: Modalidad
+}
 export type Examen = {
   id: number; nombre: string; solicitadoPor: string; solicitadoEn: string
   resultado: string | null; registradoPor: string | null; registradoEn: string | null

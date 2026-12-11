@@ -1,9 +1,11 @@
 package pe.edu.solidaridad.citas;
 
+import java.sql.Types;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -63,26 +65,27 @@ class AgendaRepository {
 
     Cita reservar(long pacienteId, Turno turno) {
         return jdbc.sql("""
-                INSERT INTO citas.reservas (paciente_id, especialidad_id, inicio)
-                VALUES (:pacienteId, :especialidadId, :inicio)
-                RETURNING id, paciente_id, especialidad_id, inicio, estado, pago_registrado
+                INSERT INTO citas.reservas (paciente_id, especialidad_id, inicio, modalidad)
+                VALUES (:pacienteId, :especialidadId, :inicio, :modalidad)
+                RETURNING id, paciente_id, especialidad_id, inicio, estado, pago_registrado, modalidad
                 """)
                 .param("pacienteId", pacienteId)
                 .param("especialidadId", turno.especialidadId())
                 .param("inicio", turno.fecha().atTime(turno.hora()))
+                .param("modalidad", Objects.toString(turno.modalidad(), "PRESENCIAL"))
                 .query(Cita.class).single();
     }
 
     Optional<Cita> porId(long id) {
         return jdbc.sql("""
-                SELECT id, paciente_id, especialidad_id, inicio, estado, pago_registrado
+                SELECT id, paciente_id, especialidad_id, inicio, estado, pago_registrado, modalidad
                 FROM citas.reservas WHERE id = :id
                 """).param("id", id).query(Cita.class).optional();
     }
 
     List<Cita> porPaciente(long pacienteId) {
         return jdbc.sql("""
-                SELECT id, paciente_id, especialidad_id, inicio, estado, pago_registrado
+                SELECT id, paciente_id, especialidad_id, inicio, estado, pago_registrado, modalidad
                 FROM citas.reservas WHERE paciente_id = :pacienteId ORDER BY inicio, id
                 """).param("pacienteId", pacienteId).query(Cita.class).list();
     }
@@ -103,13 +106,15 @@ class AgendaRepository {
     Optional<Cita> reprogramar(long id, Turno nuevo, LocalDateTime ahora) {
         return jdbc.sql("""
                 UPDATE citas.reservas
-                SET especialidad_id = :especialidadId, inicio = :inicio
+                SET especialidad_id = :especialidadId, inicio = :inicio,
+                    modalidad = COALESCE(:modalidad, modalidad)
                 WHERE id = :id AND estado = 'PROGRAMADA' AND inicio > :ahora AND NOT pago_registrado
-                RETURNING id, paciente_id, especialidad_id, inicio, estado, pago_registrado
+                RETURNING id, paciente_id, especialidad_id, inicio, estado, pago_registrado, modalidad
                 """)
                 .param("id", id)
                 .param("especialidadId", nuevo.especialidadId())
                 .param("inicio", nuevo.fecha().atTime(nuevo.hora()))
+                .param("modalidad", Objects.toString(nuevo.modalidad(), null), Types.VARCHAR)
                 .param("ahora", ahora)
                 .query(Cita.class).optional();
     }

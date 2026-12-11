@@ -15,7 +15,7 @@ class HistoriaRepository {
     private static final RowMapper<Consulta> MAPA = (rs, fila) -> new Consulta(
             rs.getLong("id"), rs.getLong("paciente_id"), rs.getLong("cita_id"), rs.getString("medico"),
             rs.getObject("registrada_en", OffsetDateTime.class), rs.getString("motivo"), rs.getString("sintomas"),
-            rs.getString("diagnostico"), rs.getString("observaciones"));
+            rs.getString("diagnostico"), rs.getString("observaciones"), rs.getString("modalidad"));
 
     private final JdbcClient jdbc;
 
@@ -30,15 +30,19 @@ class HistoriaRepository {
 
     List<Consulta> historia(long pacienteId) {
         return jdbc.sql("""
-                SELECT id, paciente_id, cita_id, medico, registrada_en, motivo, sintomas, diagnostico, observaciones
-                FROM clinica.consultas WHERE paciente_id = :pacienteId ORDER BY registrada_en DESC, id DESC
+                SELECT c.id, c.paciente_id, c.cita_id, c.medico, c.registrada_en,
+                       c.motivo, c.sintomas, c.diagnostico, c.observaciones, r.modalidad
+                FROM clinica.consultas c JOIN citas.reservas r ON r.id = c.cita_id
+                WHERE c.paciente_id = :pacienteId ORDER BY c.registrada_en DESC, c.id DESC
                 """).param("pacienteId", pacienteId).query(MAPA).list();
     }
 
     Optional<Consulta> consulta(long pacienteId, long id) {
         return jdbc.sql("""
-                SELECT id, paciente_id, cita_id, medico, registrada_en, motivo, sintomas, diagnostico, observaciones
-                FROM clinica.consultas WHERE id = :id AND paciente_id = :pacienteId
+                SELECT c.id, c.paciente_id, c.cita_id, c.medico, c.registrada_en,
+                       c.motivo, c.sintomas, c.diagnostico, c.observaciones, r.modalidad
+                FROM clinica.consultas c JOIN citas.reservas r ON r.id = c.cita_id
+                WHERE c.id = :id AND c.paciente_id = :pacienteId
                 """).param("id", id).param("pacienteId", pacienteId).query(MAPA).optional();
     }
 
@@ -57,9 +61,12 @@ class HistoriaRepository {
 
     Consulta guardar(long pacienteId, String medico, NuevaConsulta solicitud) {
         return jdbc.sql("""
-                INSERT INTO clinica.consultas (paciente_id, cita_id, medico, motivo, sintomas, diagnostico, observaciones)
-                VALUES (:pacienteId, :citaId, :medico, :motivo, :sintomas, :diagnostico, :observaciones)
-                RETURNING id, paciente_id, cita_id, medico, registrada_en, motivo, sintomas, diagnostico, observaciones
+                WITH nueva AS (
+                    INSERT INTO clinica.consultas (paciente_id, cita_id, medico, motivo, sintomas, diagnostico, observaciones)
+                    VALUES (:pacienteId, :citaId, :medico, :motivo, :sintomas, :diagnostico, :observaciones)
+                    RETURNING id, paciente_id, cita_id, medico, registrada_en, motivo, sintomas, diagnostico, observaciones
+                )
+                SELECT nueva.*, r.modalidad FROM nueva JOIN citas.reservas r ON r.id = nueva.cita_id
                 """)
                 .param("pacienteId", pacienteId).param("citaId", solicitud.citaId()).param("medico", medico)
                 .param("motivo", solicitud.motivo().strip()).param("sintomas", opcional(solicitud.sintomas()))

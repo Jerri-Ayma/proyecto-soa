@@ -8,6 +8,8 @@ import java.time.LocalTime;
 public record Turno(
         @Positive long especialidadId,
         @NotNull LocalDate fecha,
-        @NotNull LocalTime hora
+        @NotNull LocalTime hora,
+        Modalidad modalidad
 ) {
+    public enum Modalidad { PRESENCIAL, TELECONSULTA }
 }
