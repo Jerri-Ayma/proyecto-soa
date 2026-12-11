@@ -3,5 +3,6 @@ package pe.edu.solidaridad.autenticacion;
 public enum Rol {
     ADMIN,
     RECEPCION,
-    MEDICO
+    MEDICO,
+    FARMACIA
 }

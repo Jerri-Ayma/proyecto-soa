@@ -1,0 +1,28 @@
+server:
+  address: 127.0.0.1
+  port: ${SERVER_PORT:8084}
+
+spring:
+  application:
+    name: farmacia
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://127.0.0.1:5432/solidaridad}
+    username: ${DB_USER:solidaridad}
+    password: ${DB_PASSWORD}
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:5}
+  flyway:
+    default-schema: farmacia
+  jackson:
+    deserialization:
+      accept-float-as-int: false
+  mvc:
+    problemdetails:
+      enabled: true
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${AUTH_ISSUER:http://127.0.0.1:8082}
+          jwk-set-uri: ${AUTH_JWKS:http://127.0.0.1:8082/.well-known/jwks.json}
+          audiences: solidaridad-api

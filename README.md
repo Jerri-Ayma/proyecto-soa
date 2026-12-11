@@ -1,6 +1,6 @@
 # Paso 1 · Servicio de pacientes
 
-Este módulo del proyecto SOA del Policlínico Solidaridad permite registrar y consultar pacientes. El proyecto incluye [citas](servicios/citas/README.md), [autenticación con API Gateway](PASO-3.md), el [portal de admisión](frontend/README.md), [atención médica e historia clínica](PASO-5.md) y [receta médica digital](PASO-6.md).
+Este módulo del proyecto SOA del Policlínico Solidaridad permite registrar y consultar pacientes. El proyecto incluye [citas](servicios/citas/README.md), [autenticación con API Gateway](PASO-3.md), el [portal de admisión](frontend/README.md), [atención médica e historia clínica](PASO-5.md), [receta médica digital](PASO-6.md) y [farmacia y dispensación](PASO-7.md).
 
 ## 1. Abrir el proyecto en IntelliJ IDEA Community 2025.1.1.1
 

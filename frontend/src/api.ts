@@ -1,5 +1,7 @@
-export type Rol = 'ADMIN' | 'RECEPCION' | 'MEDICO'
-export const nombreRol: Record<Rol, string> = { ADMIN: 'Administración', RECEPCION: 'Recepción', MEDICO: 'Médico' }
+export type Rol = 'ADMIN' | 'RECEPCION' | 'MEDICO' | 'FARMACIA'
+export const nombreRol: Record<Rol, string> = {
+  ADMIN: 'Administración', RECEPCION: 'Recepción', MEDICO: 'Médico', FARMACIA: 'Farmacia',
+}
 export type Sesion = { accessToken: string; expiresIn: number; rol: Rol }
 export type Paciente = {
   id: number; dni: string; nombres: string; apellidos: string
@@ -18,6 +20,12 @@ export type Consulta = DatosConsulta & { id: number; pacienteId: number; citaId:
 export type Medicamento = { nombre: string; dosis: string; frecuencia: string; duracion: string }
 export type Receta = {
   id: number; codigo: string; consultaId: number; medico: string; emitidaEn: string; medicamentos: Medicamento[]
+}
+export type Producto = { id: number; nombre: string; stock: number }
+export type Entrega = { id: number; recetaId: number; usuario: string; entregadaEn: string }
+export type RecetaFarmacia = {
+  id: number; paciente: string; dni: string; medico: string; emitidaEn: string; entrega: Entrega | null
+  medicamentos: (Medicamento & { posicion: number; productoId: number | null; stock: number | null; entregadas: number | null })[]
 }
 
 export class ApiError extends Error {
@@ -98,6 +106,16 @@ export function api(token: string, onUnauthorized: () => void) {
       run<Receta>(`/historias/paciente/${pacienteId}/consultas/${consultaId}/receta`, {
         method: 'POST', body: { medicamentos },
       }),
+    recetaFarmacia: (id: string, signal?: AbortSignal) =>
+      run<RecetaFarmacia>('/farmacia/recetas/' + id, { signal }),
+    inventario: (signal?: AbortSignal) => run<Producto[]>('/farmacia/inventario', { signal }),
+    crearProducto: (nombre: string, stockInicial: number) =>
+      run<Producto>('/farmacia/inventario', { method: 'POST', body: { nombre, stockInicial } }),
+    ingresarStock: (id: number, cantidad: number) =>
+      run<Producto>(`/farmacia/inventario/${id}/entradas`, { method: 'POST', body: { cantidad } }),
+    dispensar: (id: number, medicamentos: { posicion: number; cantidad: number }[]) =>
+      run<Entrega>(`/farmacia/recetas/${id}/dispensacion`, { method: 'POST', body: { medicamentos } }),
+    dispensaciones: (signal?: AbortSignal) => run<Entrega[]>('/farmacia/dispensaciones', { signal }),
   }
 }
 

@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { ShieldCheck, UserPlus } from 'lucide-react'
-import { mensaje, nombreRol, type PortalApi, type Rol, type Usuario } from './api'
+import { mensaje, nombreRol, type PortalApi, type Usuario } from './api'
 import { Encabezado } from './Encabezado'
 import { Aviso, Cargando, Modal } from './ui'
 
@@ -57,10 +57,11 @@ function CrearCuenta({ api, cerrar, guardado }: { api: PortalApi; cerrar: () => 
     e.preventDefault()
     if (ocupado) return
     const form = new FormData(e.currentTarget)
+    const rol = form.get('rol')
+    if (rol !== 'RECEPCION' && rol !== 'MEDICO' && rol !== 'FARMACIA') return
     setOcupado(true)
     setError('')
     try {
-      const rol: Exclude<Rol, 'ADMIN'> = form.get('rol') === 'MEDICO' ? 'MEDICO' : 'RECEPCION'
       const cuenta = await api.crearCuenta(String(form.get('usuario')), String(form.get('clave')), rol)
       guardado(cuenta.usuario)
     } catch (err) { setError(mensaje(err)) }
@@ -76,6 +77,7 @@ function CrearCuenta({ api, cerrar, guardado }: { api: PortalApi; cerrar: () => 
         required minLength={12} maxLength={128} /><small>Mínimo 12 caracteres.</small></label>
       <label className="campo"><span>Rol</span><select name="rol">
         <option value="RECEPCION">Recepción</option><option value="MEDICO">Médico</option>
+        <option value="FARMACIA">Farmacia</option>
       </select></label>
       {error && <Aviso>{error}</Aviso>}
       <div className="modal-acciones">
