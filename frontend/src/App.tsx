@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { CalendarDays, ChevronRight, ClipboardPlus, LogOut, Pill, Receipt, ShieldCheck, Stethoscope, UsersRound } from 'lucide-react'
+import { CalendarDays, ChevronRight, ClipboardPlus, LogOut, Mail, Pill, Receipt, ShieldCheck, Stethoscope, UsersRound } from 'lucide-react'
 import { api, nombreRol, type Paciente, type PortalApi, type Sesion } from './api'
 import { fechaCabecera } from './time'
 import { Marca } from './ui'
@@ -10,9 +10,10 @@ import Usuarios from './Usuarios'
 import Clinica from './Clinica'
 import Farmacia from './Farmacia'
 import Caja from './Caja'
+import BandejaNotificaciones from './BandejaNotificaciones'
 import { Encabezado } from './Encabezado'
 
-type Pagina = 'pacientes' | 'citas' | 'usuarios' | 'clinica' | 'farmacia' | 'caja'
+type Pagina = 'pacientes' | 'citas' | 'usuarios' | 'clinica' | 'farmacia' | 'caja' | 'correos'
 type SesionActiva = Sesion & { usuario: string; vence: number }
 
 export default function App() {
@@ -47,7 +48,10 @@ function Portal({ sesion, api, salir }: { sesion: SesionActiva; api: PortalApi; 
   const [pagina, setPagina] = useState<Pagina>(admin ? 'usuarios' : medico ? 'clinica' : farmacia ? 'farmacia' : caja ? 'caja' : 'pacientes')
   const [paciente, setPaciente] = useState<Paciente | null>(null)
   const [abrirReserva, setAbrirReserva] = useState(false)
-  const nav = admin ? [{ id: 'usuarios', titulo: 'Usuarios', icono: ShieldCheck }] as const :
+  const nav = admin ? [
+    { id: 'usuarios', titulo: 'Usuarios', icono: ShieldCheck },
+    { id: 'correos', titulo: 'Correo de prueba', icono: Mail },
+  ] as const :
     medico ? [{ id: 'clinica', titulo: 'Atención médica', icono: Stethoscope }] as const :
     farmacia ? [{ id: 'farmacia', titulo: 'Farmacia', icono: Pill }] as const :
     caja ? [{ id: 'caja', titulo: 'Caja', icono: Receipt }] as const : [
@@ -85,6 +89,10 @@ function Portal({ sesion, api, salir }: { sesion: SesionActiva; api: PortalApi; 
       </header>
       <main className="workspace">
         {pagina === 'usuarios' ? <Usuarios api={api} /> :
+          pagina === 'correos' ? <>
+            <Encabezado titulo="Correo de prueba" descripcion="Buzón local para pacientes ficticios con dirección .test. Los mensajes se conservan en PostgreSQL." />
+            <BandejaNotificaciones api={api} bandeja="correos" />
+          </> :
           pagina === 'clinica' ? <Clinica api={api} /> :
           pagina === 'farmacia' ? <Farmacia api={api} /> :
           pagina === 'caja' ? <Caja api={api} /> :

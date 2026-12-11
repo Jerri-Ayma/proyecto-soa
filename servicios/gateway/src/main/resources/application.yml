@@ -41,3 +41,7 @@ spring:
               uri: ${CAJA_URL:http://127.0.0.1:8085}
               predicates:
                 - Path=/api/v1/caja/**
+            - id: notificaciones
+              uri: ${NOTIFICACIONES_URL:http://127.0.0.1:8086}
+              predicates:
+                - Path=/api/v1/notificaciones/**

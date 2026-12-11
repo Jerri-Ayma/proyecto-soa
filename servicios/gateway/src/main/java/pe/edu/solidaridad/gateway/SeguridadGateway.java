@@ -24,6 +24,8 @@ class SeguridadGateway {
                         .requestMatchers("/api/v1/historias/**").hasAuthority("SCOPE_medico")
                         .requestMatchers("/api/v1/farmacia/**").hasAuthority("SCOPE_farmacia")
                         .requestMatchers("/api/v1/caja/**").hasAuthority("SCOPE_caja")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/notificaciones/correos").hasAuthority("SCOPE_admin")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/notificaciones/farmacia").hasAuthority("SCOPE_farmacia")
                         .requestMatchers(HttpMethod.GET, "/api/v1/pacientes", "/api/v1/pacientes/**",
                                 "/api/v1/citas", "/api/v1/citas/**", "/api/v1/especialidades")
                                 .hasAnyAuthority("SCOPE_recepcion", "SCOPE_medico")

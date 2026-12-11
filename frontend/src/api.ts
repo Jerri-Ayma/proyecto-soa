@@ -39,6 +39,15 @@ export type Comprobante = {
   usuario: string; registradoEn: string
 }
 
+export type MensajeBandeja = {
+  id: number
+  referenciaId: number
+  destinatario: string
+  asunto: string
+  contenido: string
+  publicadoEn: string
+}
+
 export class ApiError extends Error {
   constructor(public readonly status: number, message: string) { super(message) }
 }
@@ -137,6 +146,8 @@ export function api(token: string, onUnauthorized: () => void) {
       }),
     comprobanteCaja: (id: number, signal?: AbortSignal) => run<Comprobante>('/caja/comprobantes/' + id, { signal }),
     comprobantesCaja: (signal?: AbortSignal) => run<Comprobante[]>('/caja/comprobantes', { signal }),
+    notificaciones: (bandeja: 'correos' | 'farmacia', signal?: AbortSignal) =>
+      run<MensajeBandeja[]>('/notificaciones/' + bandeja, { signal }),
   }
 }
 

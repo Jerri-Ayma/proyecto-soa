@@ -3,16 +3,22 @@ import { ClipboardList, PackageCheck, Pill, Search } from 'lucide-react'
 import { mensaje, type Entrega, type PortalApi, type RecetaFarmacia } from './api'
 import { Encabezado } from './Encabezado'
 import Inventario from './Inventario'
+import BandejaNotificaciones from './BandejaNotificaciones'
 import { Aviso, Cargando } from './ui'
 
 const formatoFecha = new Intl.DateTimeFormat('es-PE', {
   dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Lima',
 })
-const secciones = ['Recetas', 'Inventario', 'Dispensaciones'] as const
+const secciones = ['Recetas', 'Inventario', 'Dispensaciones', 'Avisos'] as const
 
 export default function Farmacia({ api }: { api: PortalApi }) {
   const [seccion, setSeccion] = useState<typeof secciones[number]>('Recetas')
   const [recetaId, setRecetaId] = useState('')
+
+  function verReceta(id: number) {
+    setRecetaId(String(id))
+    setSeccion('Recetas')
+  }
 
   return <>
     <Encabezado titulo="Farmacia" descripcion="Consulta recetas, registra entregas y controla las existencias." />
@@ -22,7 +28,8 @@ export default function Farmacia({ api }: { api: PortalApi }) {
     </div>
     {seccion === 'Recetas' ? <Recetas api={api} recetaId={recetaId} seleccionar={setRecetaId} /> :
       seccion === 'Inventario' ? <Inventario api={api} /> :
-        <Dispensaciones api={api} ver={id => { setRecetaId(String(id)); setSeccion('Recetas') }} />}
+      seccion === 'Dispensaciones' ? <Dispensaciones api={api} ver={verReceta} /> :
+        <BandejaNotificaciones api={api} bandeja="farmacia" verReceta={verReceta} />}
   </>
 }
 
