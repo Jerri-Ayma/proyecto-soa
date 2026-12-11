@@ -1,0 +1,73 @@
+package pe.edu.solidaridad.caja;
+
+import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.Optional;
+import org.springframework.jdbc.core.RowMapper;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+
+@Repository
+class CajaRepository {
+
+    private static final String COLUMNAS = """
+            id, cita_id, paciente, dni, especialidad, inicio_cita, importe, metodo, tipo, usuario, registrado_en
+            """;
+    private static final RowMapper<Comprobante> MAPA = (rs, fila) -> new Comprobante(
+            rs.getLong("id"), rs.getLong("cita_id"), rs.getString("paciente"), rs.getString("dni"),
+            rs.getString("especialidad"), rs.getObject("inicio_cita", LocalDateTime.class), rs.getBigDecimal("importe"),
+            Comprobante.Metodo.valueOf(rs.getString("metodo")), Comprobante.Tipo.valueOf(rs.getString("tipo")),
+            rs.getString("usuario"), rs.getObject("registrado_en", OffsetDateTime.class));
+
+    private final JdbcClient jdbc;
+
+    CajaRepository(JdbcClient jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    Optional<CitaCaja> cita(long id) {
+        return jdbc.sql("""
+                SELECT r.id, p.nombres || ' ' || p.apellidos AS paciente, p.dni, e.id AS especialidad_id,
+                       e.nombre AS especialidad, r.inicio, r.estado, t.importe AS tarifa
+                FROM citas.reservas r
+                JOIN public.pacientes p ON p.id = r.paciente_id
+                JOIN citas.especialidades e ON e.id = r.especialidad_id
+                LEFT JOIN caja.tarifas t ON t.especialidad_id = e.id
+                WHERE r.id = :id
+                """).param("id", id).query(CitaCaja.class).optional();
+    }
+
+    boolean bloquearCita(long id) {
+        return jdbc.sql("SELECT id FROM citas.reservas WHERE id = :id FOR UPDATE")
+                .param("id", id).query(Long.class).optional().isPresent();
+    }
+
+    Optional<Comprobante> porCita(long id) {
+        return jdbc.sql("SELECT " + COLUMNAS + "FROM caja.pagos WHERE cita_id = :id")
+                .param("id", id).query(MAPA).optional();
+    }
+
+    Optional<Comprobante> comprobante(long id) {
+        return jdbc.sql("SELECT " + COLUMNAS + "FROM caja.pagos WHERE id = :id")
+                .param("id", id).query(MAPA).optional();
+    }
+
+    List<Comprobante> recientes() {
+        return jdbc.sql("SELECT " + COLUMNAS + "FROM caja.pagos ORDER BY id DESC LIMIT 50")
+                .query(MAPA).list();
+    }
+
+    Optional<Comprobante> guardar(CitaCaja cita, NuevoPago pago, String usuario) {
+        return jdbc.sql("""
+                INSERT INTO caja.pagos (cita_id, paciente, dni, especialidad, inicio_cita, importe, metodo, tipo, usuario)
+                VALUES (:citaId, :paciente, :dni, :especialidad, :inicio, :importe, :metodo, :tipo, :usuario)
+                ON CONFLICT (cita_id) DO NOTHING
+                RETURNING
+                """ + COLUMNAS)
+                .param("citaId", cita.id()).param("paciente", cita.paciente()).param("dni", cita.dni())
+                .param("especialidad", cita.especialidad()).param("inicio", cita.inicio()).param("importe", cita.tarifa())
+                .param("metodo", pago.metodo().name()).param("tipo", pago.tipo().name()).param("usuario", usuario)
+                .query(MAPA).optional();
+    }
+}

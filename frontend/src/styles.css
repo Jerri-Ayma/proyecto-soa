@@ -262,6 +262,17 @@
 .farmacia-pie { @apply space-y-3 px-5 py-4 text-sm text-muted; }
 .farmacia-inventario-cabecera { @apply flex flex-wrap items-center justify-between gap-2; }
 .farmacia-inventario-cabecera > button { @apply mr-4 mb-2 ml-5 sm:mb-0; }
+.caja-datos { @apply grid gap-x-5 gap-y-4 px-5 pb-5 text-sm sm:grid-cols-3; }
+.caja-datos dt { @apply text-xs font-semibold text-muted; }
+.caja-datos dd { @apply mt-1 font-bold break-words; }
+.caja-datos span { @apply mt-0.5 block text-xs text-muted; }
+.caja-total {
+  @apply flex flex-wrap items-center justify-between gap-4 border-t border-linea bg-[#fbf8fc] px-5 py-4;
+}
+.caja-total span, .caja-resumen span { @apply block text-xs text-muted; }
+.caja-total strong, .caja-resumen strong { @apply block font-display text-2xl font-extrabold tracking-tight text-violeta; }
+.caja-resumen { @apply flex flex-wrap items-center justify-between gap-3 rounded-xl border border-linea bg-[#fbf8fc] px-4 py-3; }
+.comprobante-datos { @apply grid-cols-1 p-0 sm:grid-cols-2; }
 .acciones-tabla { @apply flex justify-end gap-1; }
 
 .modal {

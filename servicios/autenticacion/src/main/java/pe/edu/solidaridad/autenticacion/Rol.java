@@ -4,5 +4,6 @@ public enum Rol {
     ADMIN,
     RECEPCION,
     MEDICO,
-    FARMACIA
+    FARMACIA,
+    CAJA
 }

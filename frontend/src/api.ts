@@ -1,6 +1,6 @@
-export type Rol = 'ADMIN' | 'RECEPCION' | 'MEDICO' | 'FARMACIA'
+export type Rol = 'ADMIN' | 'RECEPCION' | 'MEDICO' | 'FARMACIA' | 'CAJA'
 export const nombreRol: Record<Rol, string> = {
-  ADMIN: 'Administración', RECEPCION: 'Recepción', MEDICO: 'Médico', FARMACIA: 'Farmacia',
+  ADMIN: 'Administración', RECEPCION: 'Recepción', MEDICO: 'Médico', FARMACIA: 'Farmacia', CAJA: 'Caja',
 }
 export type Sesion = { accessToken: string; expiresIn: number; rol: Rol }
 export type Paciente = {
@@ -26,6 +26,17 @@ export type Entrega = { id: number; recetaId: number; usuario: string; entregada
 export type RecetaFarmacia = {
   id: number; paciente: string; dni: string; medico: string; emitidaEn: string; entrega: Entrega | null
   medicamentos: (Medicamento & { posicion: number; productoId: number | null; stock: number | null; entregadas: number | null })[]
+}
+export type CitaCaja = {
+  id: number; paciente: string; dni: string; especialidadId: number; especialidad: string
+  inicio: string; estado: Cita['estado']; tarifa: number | null
+}
+export type MetodoPago = 'EFECTIVO' | 'TARJETA' | 'TRANSFERENCIA'
+export type TipoComprobante = 'BOLETA' | 'FACTURA'
+export type Comprobante = {
+  id: number; codigo: string; citaId: number; paciente: string; dni: string; especialidad: string
+  inicioCita: string; importe: number; moneda: 'PEN'; metodo: MetodoPago; tipo: TipoComprobante
+  usuario: string; registradoEn: string
 }
 
 export class ApiError extends Error {
@@ -116,6 +127,16 @@ export function api(token: string, onUnauthorized: () => void) {
     dispensar: (id: number, medicamentos: { posicion: number; cantidad: number }[]) =>
       run<Entrega>(`/farmacia/recetas/${id}/dispensacion`, { method: 'POST', body: { medicamentos } }),
     dispensaciones: (signal?: AbortSignal) => run<Entrega[]>('/farmacia/dispensaciones', { signal }),
+    citaCaja: (id: string, signal?: AbortSignal) =>
+      run<{ cita: CitaCaja; comprobante: Comprobante | null }>('/caja/citas/' + id, { signal }),
+    cobrarCita: (cita: CitaCaja, metodo: MetodoPago, tipo: TipoComprobante) =>
+      run<Comprobante>(`/caja/citas/${cita.id}/pagos`, {
+        method: 'POST', body: {
+          metodo, tipo, especialidadId: cita.especialidadId, inicioCita: cita.inicio, importeEsperado: cita.tarifa,
+        },
+      }),
+    comprobanteCaja: (id: number, signal?: AbortSignal) => run<Comprobante>('/caja/comprobantes/' + id, { signal }),
+    comprobantesCaja: (signal?: AbortSignal) => run<Comprobante[]>('/caja/comprobantes', { signal }),
   }
 }
 

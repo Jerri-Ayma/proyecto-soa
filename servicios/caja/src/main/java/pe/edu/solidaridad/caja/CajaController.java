@@ -1,0 +1,50 @@
+package pe.edu.solidaridad.caja;
+
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Positive;
+import java.net.URI;
+import java.util.List;
+import org.springframework.http.CacheControl;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/v1/caja")
+class CajaController {
+
+    private final CajaService caja;
+
+    CajaController(CajaService caja) {
+        this.caja = caja;
+    }
+
+    @GetMapping("/citas/{id}")
+    ResponseEntity<CajaService.VistaCita> cita(@PathVariable("id") @Positive long id) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(caja.consultar(id));
+    }
+
+    @PostMapping("/citas/{id}/pagos")
+    ResponseEntity<Comprobante> cobrar(@PathVariable("id") @Positive long id, @RequestBody @Valid NuevoPago datos,
+            @AuthenticationPrincipal Jwt jwt) {
+        var pago = caja.cobrar(id, datos, jwt.getSubject());
+        return ResponseEntity.created(URI.create("/api/v1/caja/comprobantes/" + pago.id()))
+                .cacheControl(CacheControl.noStore()).body(pago);
+    }
+
+    @GetMapping("/comprobantes/{id}")
+    ResponseEntity<Comprobante> comprobante(@PathVariable("id") @Positive long id) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(caja.comprobante(id));
+    }
+
+    @GetMapping("/comprobantes")
+    ResponseEntity<List<Comprobante>> recientes() {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(caja.recientes());
+    }
+}
