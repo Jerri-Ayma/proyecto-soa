@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { CalendarDays, ClipboardList, FilePlus2, Stethoscope, UserRound } from 'lucide-react'
 import { mensaje, type Cita, type Consulta, type Especialidad, type Paciente, type PortalApi } from './api'
 import { Encabezado } from './Encabezado'
+import { EstadoPagoCita } from './EstadoPagoCita'
 import { BuscarPaciente } from './Pacientes'
 import { RecetaConsulta } from './Receta'
 import { fechaCita, horaCita } from './time'
@@ -15,7 +16,7 @@ export default function Clinica({ api }: { api: PortalApi }) {
   const [paciente, seleccionar] = useState<Paciente | null>(null)
 
   return <>
-    <Encabezado titulo="Atención médica" descripcion="Consulta la historia del paciente y registra la atención de una cita programada." />
+    <Encabezado titulo="Atención médica" descripcion="Consulta la historia del paciente y registra la atención de sus citas pagadas." />
     {paciente
       ? <HistoriaPaciente key={paciente.id} api={api} paciente={paciente} volver={() => seleccionar(null)} />
       : <div className="max-w-[700px]">
@@ -65,18 +66,23 @@ function HistoriaPaciente({ api, paciente, volver }: {
       <button type="button" className="boton boton-secundario" onClick={() => actualizar(v => v + 1)}>Volver a cargar</button>
     </div> : <div className="space-y-5">
       <section className="tarjeta" aria-labelledby="citas-clinica">
-        <div className="tarjeta-cabecera"><CalendarDays size={20} aria-hidden /><h2 id="citas-clinica">Citas programadas</h2></div>
+        <div className="tarjeta-cabecera flex-wrap"><CalendarDays size={20} aria-hidden /><h2 id="citas-clinica">Citas programadas</h2>
+          <button type="button" className="boton boton-secundario ml-auto" onClick={() => actualizar(v => v + 1)}>
+            Actualizar citas
+          </button>
+        </div>
         {citas.length > 0 ? <div className="tabla-scroll"><table className="tabla">
           <thead><tr><th scope="col">Reserva</th><th scope="col">Especialidad</th><th scope="col">Fecha y hora</th>
-            <th scope="col"><span className="sr-only">Acciones</span></th></tr></thead>
+            <th scope="col">Pago</th><th scope="col"><span className="sr-only">Acciones</span></th></tr></thead>
           <tbody>{citas.map(cita => <tr key={cita.id}>
             <th scope="row">{cita.codigoReserva}</th>
             <td>{especialidades.find(e => e.id === cita.especialidadId)?.nombre ?? 'Especialidad ' + cita.especialidadId}</td>
             <td>{fechaCita(cita.inicio)}<small>{horaCita(cita.inicio)}</small></td>
-            <td><div className="acciones-tabla"><button type="button" className="boton boton-primario"
+            <td><EstadoPagoCita cita={cita} /></td>
+            <td>{cita.pagoRegistrado ? <div className="acciones-tabla"><button type="button" className="boton boton-primario"
               aria-label={'Registrar consulta ' + cita.codigoReserva} onClick={() => setSeleccion(cita)}>
               <FilePlus2 size={16} aria-hidden />Registrar consulta
-            </button></div></td>
+            </button></div> : <span className="text-sm text-muted">Registrar pago en Caja</span>}</td>
           </tr>)}</tbody>
         </table></div> : <div className="vacio">
           <span className="vacio-icono"><CalendarDays size={27} aria-hidden /></span>

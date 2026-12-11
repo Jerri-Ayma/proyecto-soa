@@ -10,6 +10,8 @@ import org.springframework.stereotype.Repository;
 @Repository
 class HistoriaRepository {
 
+    record EstadoCita(String estado, boolean pagoRegistrado) {}
+
     private static final RowMapper<Consulta> MAPA = (rs, fila) -> new Consulta(
             rs.getLong("id"), rs.getLong("paciente_id"), rs.getLong("cita_id"), rs.getString("medico"),
             rs.getObject("registrada_en", OffsetDateTime.class), rs.getString("motivo"), rs.getString("sintomas"),
@@ -47,10 +49,10 @@ class HistoriaRepository {
                 .query(Boolean.class).single();
     }
 
-    boolean citaDelPaciente(long pacienteId, long citaId) {
+    Optional<EstadoCita> estadoCita(long pacienteId, long citaId) {
         return jdbc.sql("""
-                SELECT EXISTS (SELECT 1 FROM citas.reservas WHERE id = :citaId AND paciente_id = :pacienteId)
-                """).param("citaId", citaId).param("pacienteId", pacienteId).query(Boolean.class).single();
+                SELECT estado, pago_registrado FROM citas.reservas WHERE id = :citaId AND paciente_id = :pacienteId
+                """).param("citaId", citaId).param("pacienteId", pacienteId).query(EstadoCita.class).optional();
     }
 
     Consulta guardar(long pacienteId, String medico, NuevaConsulta solicitud) {

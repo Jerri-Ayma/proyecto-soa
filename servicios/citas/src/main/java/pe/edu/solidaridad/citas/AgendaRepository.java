@@ -65,7 +65,7 @@ class AgendaRepository {
         return jdbc.sql("""
                 INSERT INTO citas.reservas (paciente_id, especialidad_id, inicio)
                 VALUES (:pacienteId, :especialidadId, :inicio)
-                RETURNING id, paciente_id, especialidad_id, inicio, estado
+                RETURNING id, paciente_id, especialidad_id, inicio, estado, pago_registrado
                 """)
                 .param("pacienteId", pacienteId)
                 .param("especialidadId", turno.especialidadId())
@@ -75,14 +75,14 @@ class AgendaRepository {
 
     Optional<Cita> porId(long id) {
         return jdbc.sql("""
-                SELECT id, paciente_id, especialidad_id, inicio, estado
+                SELECT id, paciente_id, especialidad_id, inicio, estado, pago_registrado
                 FROM citas.reservas WHERE id = :id
                 """).param("id", id).query(Cita.class).optional();
     }
 
     List<Cita> porPaciente(long pacienteId) {
         return jdbc.sql("""
-                SELECT id, paciente_id, especialidad_id, inicio, estado
+                SELECT id, paciente_id, especialidad_id, inicio, estado, pago_registrado
                 FROM citas.reservas WHERE paciente_id = :pacienteId ORDER BY inicio, id
                 """).param("pacienteId", pacienteId).query(Cita.class).list();
     }
@@ -91,8 +91,8 @@ class AgendaRepository {
         return jdbc.sql("""
                 UPDATE citas.reservas
                 SET especialidad_id = :especialidadId, inicio = :inicio
-                WHERE id = :id AND estado = 'PROGRAMADA' AND inicio > :ahora
-                RETURNING id, paciente_id, especialidad_id, inicio, estado
+                WHERE id = :id AND estado = 'PROGRAMADA' AND inicio > :ahora AND NOT pago_registrado
+                RETURNING id, paciente_id, especialidad_id, inicio, estado, pago_registrado
                 """)
                 .param("id", id)
                 .param("especialidadId", nuevo.especialidadId())
@@ -104,7 +104,7 @@ class AgendaRepository {
     boolean cancelar(long id, LocalDateTime ahora) {
         return jdbc.sql("""
                 UPDATE citas.reservas SET estado = 'CANCELADA'
-                WHERE id = :id AND estado = 'PROGRAMADA' AND inicio > :ahora
+                WHERE id = :id AND estado = 'PROGRAMADA' AND inicio > :ahora AND NOT pago_registrado
                 """).param("id", id).param("ahora", ahora).update() == 1;
     }
 }

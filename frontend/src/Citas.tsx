@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { CalendarDays, CalendarPlus, Clock3, Pencil, UserRound, XCircle } from 'lucide-react'
 import { ApiError, mensaje, type Cita, type Especialidad, type Paciente, type PortalApi } from './api'
 import { Encabezado } from './Encabezado'
+import { EstadoPagoCita } from './EstadoPagoCita'
 import { fechaCita, horaCita, horaCorta, hoyEnLima, sePuedeEditar } from './time'
 import { Aviso, Cargando, Modal } from './ui'
 
@@ -60,6 +61,8 @@ export default function Citas({ api, paciente, abrirReserva, volver }: {
         <div className="filtros" role="group" aria-label="Filtrar citas">
           {filtros.map(opcion => <button type="button" key={opcion} aria-pressed={filtro === opcion} onClick={() => setFiltro(opcion)}>{opcion}</button>)}
         </div>
+        <button type="button" className="boton boton-secundario" disabled={consulta.cargando}
+          onClick={() => actualizar(v => v + 1)}>Actualizar citas</button>
       </div>
       {consulta.cargando ? <Cargando texto="Consultando citas…" /> : consulta.error ? <div className="tarjeta-cuerpo space-y-3">
         <Aviso>{consulta.error}</Aviso>
@@ -67,13 +70,14 @@ export default function Citas({ api, paciente, abrirReserva, volver }: {
       </div> : visibles.length ? <div className="tabla-scroll">
         <table className="tabla">
           <thead><tr><th scope="col">Reserva</th><th scope="col">Especialidad</th><th scope="col">Fecha y hora</th>
-            <th scope="col">Estado</th><th scope="col"><span className="sr-only">Acciones</span></th></tr></thead>
+            <th scope="col">Estado</th><th scope="col">Pago</th><th scope="col"><span className="sr-only">Acciones</span></th></tr></thead>
           <tbody>{visibles.map(cita => <tr key={cita.id}>
             <th scope="row">{cita.codigoReserva}</th>
             <td>{especialidades.find(e => e.id === cita.especialidadId)?.nombre ?? 'Especialidad ' + cita.especialidadId}</td>
             <td><span>{fechaCita(cita.inicio)}</span><small>{horaCita(cita.inicio)}</small></td>
             <td><span className={'estado ' + estados[cita.estado].estilo}>{estados[cita.estado].etiqueta}</span></td>
-            <td>{cita.estado === 'PROGRAMADA' && sePuedeEditar(cita.inicio) && <div className="acciones-tabla">
+            <td><EstadoPagoCita cita={cita} /></td>
+            <td>{cita.estado === 'PROGRAMADA' && !cita.pagoRegistrado && sePuedeEditar(cita.inicio) && <div className="acciones-tabla">
               <button type="button" className="boton-icono" onClick={() => setEdicion(cita)}
                 aria-label={'Reprogramar ' + cita.codigoReserva} title="Reprogramar"><Pencil size={17} aria-hidden /></button>
               <button type="button" className="boton-icono peligro-texto" onClick={() => setCancelacion(cita)}
@@ -93,7 +97,7 @@ export default function Citas({ api, paciente, abrirReserva, volver }: {
         const nueva = edicion === 'nueva'
         setEdicion(null)
         setFiltro('Todas')
-        setNoticia((nueva ? 'Reserva confirmada. ' : 'Cita reprogramada. ') + cita.codigoReserva)
+        setNoticia((nueva ? 'Reserva confirmada. ' : 'Cita reprogramada. ') + cita.codigoReserva + '. Usa este código para registrar el pago en Caja.')
         actualizar(v => v + 1)
       }} />}
     {cancelacion && <CancelarCita api={api} cita={cancelacion} cerrar={() => setCancelacion(null)} cancelada={() => {

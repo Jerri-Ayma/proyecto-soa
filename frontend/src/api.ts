@@ -12,7 +12,7 @@ export type Especialidad = { id: number; nombre: string }
 export type Turno = { especialidadId: number; fecha: string; hora: string }
 export type Cita = {
   id: number; pacienteId: number; especialidadId: number; inicio: string
-  codigoReserva: string; estado: 'PROGRAMADA' | 'CANCELADA' | 'ATENDIDA'
+  codigoReserva: string; estado: 'PROGRAMADA' | 'CANCELADA' | 'ATENDIDA'; pagoRegistrado: boolean
 }
 export type Usuario = { id: number; usuario: string; rol: Rol; activo: boolean }
 export type DatosConsulta = { motivo: string; sintomas: string | null; diagnostico: string; observaciones: string | null }

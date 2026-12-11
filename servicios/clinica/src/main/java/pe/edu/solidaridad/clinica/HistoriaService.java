@@ -30,8 +30,12 @@ class HistoriaService {
     @Transactional
     public Consulta registrar(long pacienteId, String medico, NuevaConsulta solicitud) {
         if (!historias.atender(pacienteId, solicitud)) {
-            if (!historias.citaDelPaciente(pacienteId, solicitud.citaId())) {
-                throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Cita no encontrada para este paciente.");
+            HistoriaRepository.EstadoCita cita = historias.estadoCita(pacienteId, solicitud.citaId())
+                    .orElseThrow(() -> new ResponseStatusException(
+                            HttpStatus.NOT_FOUND, "Cita no encontrada para este paciente."));
+            if ("PROGRAMADA".equals(cita.estado()) && !cita.pagoRegistrado()) {
+                throw new ResponseStatusException(
+                        HttpStatus.CONFLICT, "Registra el pago en Caja antes de atender esta cita.");
             }
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT, "La cita cambió o ya no está programada. Actualiza la historia del paciente.");

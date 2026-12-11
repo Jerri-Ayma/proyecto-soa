@@ -63,9 +63,12 @@ class AgendaService {
     }
 
     void cancelar(long id) {
-        if (!agenda.cancelar(id, LocalDateTime.now(reloj)) && !"CANCELADA".equals(porId(id).estado())) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "La cita ya comenzó o ya fue atendida.");
-        }
+        if (agenda.cancelar(id, LocalDateTime.now(reloj))) return;
+        Cita cita = porId(id);
+        if ("CANCELADA".equals(cita.estado())) return;
+        throw new ResponseStatusException(HttpStatus.CONFLICT, cita.pagoRegistrado()
+                ? "La cita ya tiene un pago registrado y no se puede cancelar."
+                : "La cita ya comenzó o ya fue atendida.");
     }
 
     private void verificarEspecialidad(long especialidadId) {
@@ -82,8 +85,10 @@ class AgendaService {
     }
 
     private ResponseStatusException citaNoEditable(long id) {
-        porId(id);
-        return new ResponseStatusException(HttpStatus.CONFLICT, "Solo se puede reprogramar una cita futura y programada.");
+        Cita cita = porId(id);
+        return new ResponseStatusException(HttpStatus.CONFLICT, cita.pagoRegistrado()
+                ? "La cita ya tiene un pago registrado y no se puede reprogramar."
+                : "Solo se puede reprogramar una cita futura y programada.");
     }
 
     private static ResponseStatusException turnoOcupado() {
