@@ -9,9 +9,9 @@ type Rango = { desde: string; hasta: string }
 type Resultado = DatosReporte | { error: string }
 
 const indicadores = [
-  { id: 'programadas', etiqueta: 'Programadas', icono: CalendarDays, color: 'bg-papel text-violeta' },
-  { id: 'atendidas', etiqueta: 'Atendidas', icono: CalendarCheck, color: 'bg-emerald-50 text-emerald-800' },
-  { id: 'canceladas', etiqueta: 'Canceladas', icono: CalendarX, color: 'bg-rose-50 text-rose-800' },
+  { id: 'programadas', etiqueta: 'Programadas', icono: CalendarDays },
+  { id: 'atendidas', etiqueta: 'Atendidas', icono: CalendarCheck },
+  { id: 'canceladas', etiqueta: 'Canceladas', icono: CalendarX },
 ] as const
 const numero = new Intl.NumberFormat('es-PE')
 
@@ -67,17 +67,17 @@ export default function ReporteCitas({ api }: { api: PortalApi }) {
     </section>
     {resultado === null ? <Cargando texto="Consultando citas…" /> :
       'error' in resultado ? <Aviso>{resultado.error}</Aviso> :
-        <section className="space-y-4" aria-labelledby="resumen-reporte" aria-live="polite">
-          <h2 id="resumen-reporte" className="text-sm font-semibold">
+        <section className="reporte-resultados" aria-labelledby="resumen-reporte" aria-live="polite">
+          <h2 id="resumen-reporte" className="reporte-periodo">
             Del {fechaCita(rango.desde + 'T00:00:00')} al {fechaCita(rango.hasta + 'T00:00:00')}
           </h2>
-          <dl className="grid gap-4 sm:grid-cols-3">
-            {indicadores.map(({ id, etiqueta, icono: Icono, color }) =>
-              <div key={id} className="tarjeta flex items-center gap-4 p-5">
-                <div className={'grid size-11 shrink-0 place-items-center rounded-xl ' + color}><Icono size={21} aria-hidden /></div>
+          <dl className="reporte-indicadores">
+            {indicadores.map(({ id, etiqueta, icono: Icono }) =>
+              <div key={id} className="tarjeta reporte-indicador" data-estado={id}>
+                <span className="reporte-icono"><Icono size={21} aria-hidden /></span>
                 <div>
-                  <dt className="text-sm font-medium text-muted">{etiqueta}</dt>
-                  <dd className="font-display text-3xl font-extrabold tabular-nums">{numero.format(resultado.resumen[id])}</dd>
+                  <dt>{etiqueta}</dt>
+                  <dd>{numero.format(resultado.resumen[id])}</dd>
                 </div>
               </div>
             )}
@@ -90,7 +90,7 @@ export default function ReporteCitas({ api }: { api: PortalApi }) {
 function DesgloseCitas({ filas }: { filas: FilaReporteCitas[] }) {
   return <section className="tarjeta" aria-labelledby="desglose-citas">
     <div className="tarjeta-cabecera">
-      <ChartColumn size={20} aria-hidden /><h3 id="desglose-citas">Desglose por especialidad y modalidad</h3>
+      <ChartColumn size={20} aria-hidden /><h3 id="desglose-citas" className="reporte-titulo-desglose">Desglose por especialidad y modalidad</h3>
     </div>
     {!filas.length ? <div className="tarjeta-cuerpo"><p className="text-sm text-muted">No hay citas en este rango.</p></div> :
       <div className="tabla-scroll" tabIndex={0} role="region" aria-labelledby="desglose-citas">

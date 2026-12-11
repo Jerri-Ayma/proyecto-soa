@@ -144,6 +144,29 @@
 .tarjeta-cabecera h2 { @apply font-extrabold tracking-[-.035em]; }
 .tarjeta-cuerpo { @apply px-5 pt-1 pb-5; }
 .tarjeta-mensaje { @apply px-5 pb-5; }
+
+.bandeja-cabecera { @apply flex-wrap gap-y-2 py-3; }
+.bandeja-cabecera .boton { @apply ml-auto; }
+.bandeja-lista { @apply divide-y divide-linea border-t border-linea; }
+.bandeja-fila { @apply grid gap-x-6 gap-y-3 px-5 py-4 sm:grid-cols-[minmax(0,1fr)_auto]; }
+.bandeja-mensaje { @apply min-w-0; }
+.bandeja-mensaje h3 { @apply text-sm leading-5 font-extrabold wrap-break-word; }
+.bandeja-destinatario { @apply mt-1 text-xs leading-5 text-muted wrap-break-word; }
+.bandeja-texto { @apply mt-2 text-sm leading-6 whitespace-pre-wrap wrap-break-word text-muted; }
+.bandeja-meta { @apply flex flex-wrap items-center gap-x-4 gap-y-2 sm:flex-col sm:items-end; }
+.bandeja-meta time { @apply text-xs leading-5 text-muted; }
+
+.reporte-resultados { @apply space-y-4; }
+.reporte-periodo { @apply text-sm leading-5 font-semibold text-muted; }
+.reporte-indicadores { @apply grid gap-4 sm:grid-cols-3; }
+.reporte-indicador { @apply flex items-center gap-4 p-5; }
+.reporte-icono { @apply grid size-11 shrink-0 place-items-center rounded-xl bg-papel text-violeta; }
+.reporte-indicador[data-estado="atendidas"] .reporte-icono { @apply bg-emerald-50 text-emerald-800; }
+.reporte-indicador[data-estado="canceladas"] .reporte-icono { @apply bg-rose-50 text-rose-800; }
+.reporte-indicador dt { @apply text-sm leading-5 font-medium text-muted; }
+.reporte-indicador dd { @apply mt-1 font-display text-3xl leading-none font-extrabold tabular-nums text-tinta; }
+.reporte-titulo-desglose { @apply font-extrabold tracking-[-.035em]; }
+
 .busqueda-form { @apply flex items-end gap-2.5; }
 .busqueda-pie {
   @apply flex flex-wrap items-center justify-between gap-1.5 border-t border-linea bg-[#fcfafc] px-5 py-[12px] text-xs text-muted;

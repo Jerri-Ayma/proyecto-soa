@@ -28,10 +28,10 @@ export default function BandejaNotificaciones({ api, bandeja, verReceta }: {
   }, [api, bandeja, revision])
 
   return <section className="tarjeta" aria-labelledby="bandeja-notificaciones">
-    <div className="tarjeta-cabecera flex-wrap">
+    <div className="tarjeta-cabecera bandeja-cabecera">
       <Icono size={20} aria-hidden />
       <h2 id="bandeja-notificaciones">{correo ? 'Últimos correos' : 'Avisos de recetas'}</h2>
-      <button type="button" className="boton boton-secundario ml-auto" disabled={!resultado}
+      <button type="button" className="boton boton-secundario" disabled={!resultado}
         onClick={() => { setResultado(null); actualizar(n => n + 1) }}>
         <RefreshCw size={16} aria-hidden />Actualizar
       </button>
@@ -39,16 +39,18 @@ export default function BandejaNotificaciones({ api, bandeja, verReceta }: {
     {!resultado ? <Cargando texto="Consultando mensajes…" /> :
       'error' in resultado ? <div className="tarjeta-cuerpo"><Aviso>{resultado.error}</Aviso></div> :
       resultado.mensajes.length === 0 ? <div className="vacio"><h3>Todavía no hay mensajes</h3></div> :
-        <ul>
-          {resultado.mensajes.map(item => <li key={item.id} className="tarjeta-cuerpo border-t border-linea">
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h3 className="font-semibold">{item.asunto}</h3>
-              <time className="text-sm text-muted" dateTime={item.publicadoEn}>{fecha.format(new Date(item.publicadoEn))}</time>
+        <ul className="bandeja-lista">
+          {resultado.mensajes.map(item => <li key={item.id} className="bandeja-fila">
+            <div className="bandeja-mensaje">
+              <h3>{item.asunto}</h3>
+              {correo && <p className="bandeja-destinatario">Para {item.destinatario}</p>}
+              <p className="bandeja-texto">{item.contenido}</p>
             </div>
-            {correo && <p className="mt-1 text-sm text-muted break-all">Para {item.destinatario}</p>}
-            <p className="mt-3 whitespace-pre-wrap wrap-break-word text-sm">{item.contenido}</p>
-            {verReceta && <button type="button" className="boton boton-secundario mt-3"
-              onClick={() => verReceta(item.referenciaId)}>Ver receta REC-{item.referenciaId}</button>}
+            <div className="bandeja-meta">
+              <time dateTime={item.publicadoEn}>{fecha.format(new Date(item.publicadoEn))}</time>
+              {verReceta && <button type="button" className="boton boton-secundario"
+                onClick={() => verReceta(item.referenciaId)}>Ver receta REC-{item.referenciaId}</button>}
+            </div>
           </li>)}
         </ul>}
   </section>
