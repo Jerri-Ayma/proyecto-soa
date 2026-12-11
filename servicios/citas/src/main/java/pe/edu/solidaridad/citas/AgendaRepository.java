@@ -87,6 +87,19 @@ class AgendaRepository {
                 """).param("pacienteId", pacienteId).query(Cita.class).list();
     }
 
+    ResumenCitas resumir(LocalDate desde, LocalDate hasta) {
+        return jdbc.sql("""
+                SELECT count(*) FILTER (WHERE estado = 'PROGRAMADA') AS programadas,
+                       count(*) FILTER (WHERE estado = 'ATENDIDA') AS atendidas,
+                       count(*) FILTER (WHERE estado = 'CANCELADA') AS canceladas
+                FROM citas.reservas
+                WHERE inicio >= :inicio AND inicio < :finExclusivo
+                """)
+                .param("inicio", desde.atStartOfDay())
+                .param("finExclusivo", hasta.plusDays(1).atStartOfDay())
+                .query(ResumenCitas.class).single();
+    }
+
     Optional<Cita> reprogramar(long id, Turno nuevo, LocalDateTime ahora) {
         return jdbc.sql("""
                 UPDATE citas.reservas

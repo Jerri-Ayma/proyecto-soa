@@ -52,6 +52,13 @@ class AgendaService {
         return agenda.porPaciente(pacienteId);
     }
 
+    ResumenCitas resumir(LocalDate desde, LocalDate hasta) {
+        if (hasta.isBefore(desde) || desde.getYear() < 1 || hasta.getYear() > 9999) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Selecciona un rango de fechas válido.");
+        }
+        return agenda.resumir(desde, hasta);
+    }
+
     Cita reprogramar(long id, Turno nuevo) {
         LocalDateTime ahora = LocalDateTime.now(reloj);
         verificarTurno(nuevo, ahora);

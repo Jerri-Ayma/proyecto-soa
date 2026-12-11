@@ -14,6 +14,7 @@ export type Cita = {
   id: number; pacienteId: number; especialidadId: number; inicio: string
   codigoReserva: string; estado: 'PROGRAMADA' | 'CANCELADA' | 'ATENDIDA'; pagoRegistrado: boolean
 }
+export type ResumenCitas = { programadas: number; atendidas: number; canceladas: number }
 export type Usuario = { id: number; usuario: string; rol: Rol; activo: boolean }
 export type DatosConsulta = { motivo: string; sintomas: string | null; diagnostico: string; observaciones: string | null }
 export type Consulta = DatosConsulta & { id: number; pacienteId: number; citaId: number; medico: string; registradaEn: string }
@@ -104,6 +105,8 @@ export function api(token: string, onUnauthorized: () => void) {
     crearPaciente: (body: DatosPaciente) => run<Paciente>('/pacientes', { method: 'POST', body }),
     especialidades: (signal?: AbortSignal) => run<Especialidad[]>('/especialidades', { signal }),
     citasPaciente: (id: number, signal?: AbortSignal) => run<Cita[]>('/citas/paciente/' + id, { signal }),
+    resumenCitas: (rango: { desde: string; hasta: string }, signal?: AbortSignal) =>
+      run<ResumenCitas>('/reportes/citas?' + new URLSearchParams(rango), { signal }),
     disponibilidad: (especialidadId: number, fecha: string, signal?: AbortSignal) =>
       run<string[]>('/citas/disponibilidad?' + new URLSearchParams({ especialidadId: String(especialidadId), fecha }), { signal }),
     reservar: (pacienteId: number, turno: Turno) =>
