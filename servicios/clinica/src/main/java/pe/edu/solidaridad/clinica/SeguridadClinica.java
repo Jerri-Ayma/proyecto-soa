@@ -19,6 +19,7 @@ class SeguridadClinica {
                 .authorizeHttpRequests(reglas -> reglas
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers("/api/v1/historias/**").hasAuthority("SCOPE_medico")
+                        .requestMatchers("/api/v1/laboratorio/**").hasAuthority("SCOPE_laboratorio")
                         .anyRequest().denyAll())
                 .oauth2ResourceServer(oauth -> oauth.jwt(Customizer.withDefaults()))
                 .build();

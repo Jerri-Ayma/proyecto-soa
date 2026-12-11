@@ -5,6 +5,7 @@ import { Encabezado } from './Encabezado'
 import { EstadoPagoCita } from './EstadoPagoCita'
 import { BuscarPaciente } from './Pacientes'
 import { RecetaConsulta } from './Receta'
+import ExamenesConsulta from './ExamenesConsulta'
 import { fechaCita, horaCita } from './time'
 import { Aviso, Cargando, Modal } from './ui'
 
@@ -122,7 +123,10 @@ function DetalleConsulta({ api, consulta }: { api: PortalApi; consulta: Consulta
       {consulta.sintomas && <div><dt>Síntomas</dt><dd>{consulta.sintomas}</dd></div>}
       {consulta.observaciones && <div><dt>Observaciones</dt><dd>{consulta.observaciones}</dd></div>}
     </dl>
-    {abierta && <RecetaConsulta api={api} consulta={consulta} />}
+    {abierta && <>
+      <RecetaConsulta api={api} consulta={consulta} />
+      <ExamenesConsulta api={api} consulta={consulta} />
+    </>}
   </details>
 }
 

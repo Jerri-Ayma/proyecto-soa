@@ -1,6 +1,7 @@
-export type Rol = 'ADMIN' | 'RECEPCION' | 'MEDICO' | 'FARMACIA' | 'CAJA'
+export type Rol = 'ADMIN' | 'RECEPCION' | 'MEDICO' | 'FARMACIA' | 'CAJA' | 'LABORATORIO'
 export const nombreRol: Record<Rol, string> = {
   ADMIN: 'Administración', RECEPCION: 'Recepción', MEDICO: 'Médico', FARMACIA: 'Farmacia', CAJA: 'Caja',
+  LABORATORIO: 'Laboratorio',
 }
 export type Sesion = { accessToken: string; expiresIn: number; rol: Rol }
 export type Paciente = {
@@ -18,6 +19,11 @@ export type ResumenCitas = { programadas: number; atendidas: number; canceladas:
 export type Usuario = { id: number; usuario: string; rol: Rol; activo: boolean }
 export type DatosConsulta = { motivo: string; sintomas: string | null; diagnostico: string; observaciones: string | null }
 export type Consulta = DatosConsulta & { id: number; pacienteId: number; citaId: number; medico: string; registradaEn: string }
+export type Examen = {
+  id: number; nombre: string; solicitadoPor: string; solicitadoEn: string
+  resultado: string | null; registradoPor: string | null; registradoEn: string | null
+}
+export type ExamenPendiente = Pick<Examen, 'id' | 'nombre' | 'solicitadoEn'> & { paciente: string; dni: string }
 export type Medicamento = { nombre: string; dosis: string; frecuencia: string; duracion: string }
 export type Receta = {
   id: number; codigo: string; consultaId: number; medico: string; emitidaEn: string; medicamentos: Medicamento[]
@@ -129,6 +135,15 @@ export function api(token: string, onUnauthorized: () => void) {
       run<Receta>(`/historias/paciente/${pacienteId}/consultas/${consultaId}/receta`, {
         method: 'POST', body: { medicamentos },
       }),
+    examenesConsulta: (pacienteId: number, consultaId: number, signal?: AbortSignal) =>
+      run<Examen[]>(`/historias/paciente/${pacienteId}/consultas/${consultaId}/examenes`, { signal }),
+    solicitarExamen: (pacienteId: number, consultaId: number, nombre: string) =>
+      run<Examen>(`/historias/paciente/${pacienteId}/consultas/${consultaId}/examenes`, {
+        method: 'POST', body: { nombre },
+      }),
+    examenesPendientes: (signal?: AbortSignal) => run<ExamenPendiente[]>('/laboratorio/examenes', { signal }),
+    registrarResultado: (id: number, resultado: string) =>
+      run<Examen>(`/laboratorio/examenes/${id}/resultado`, { method: 'POST', body: { resultado } }),
     recetaFarmacia: (id: string, signal?: AbortSignal) =>
       run<RecetaFarmacia>('/farmacia/recetas/' + id, { signal }),
     inventario: (signal?: AbortSignal) => run<Producto[]>('/farmacia/inventario', { signal }),

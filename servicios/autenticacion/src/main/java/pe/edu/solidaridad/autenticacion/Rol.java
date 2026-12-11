@@ -5,5 +5,6 @@ public enum Rol {
     RECEPCION,
     MEDICO,
     FARMACIA,
-    CAJA
+    CAJA,
+    LABORATORIO
 }

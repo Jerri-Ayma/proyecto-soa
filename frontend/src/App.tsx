@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { CalendarDays, ChartColumn, ChevronRight, ClipboardPlus, LogOut, Mail, Pill, Receipt, ShieldCheck, Stethoscope, UsersRound } from 'lucide-react'
+import { CalendarDays, ChartColumn, ChevronRight, ClipboardPlus, LogOut, Mail, Pill, Receipt, ShieldCheck, Stethoscope, TestTube, UsersRound } from 'lucide-react'
 import { api, nombreRol, type Paciente, type PortalApi, type Sesion } from './api'
 import { fechaCabecera } from './time'
 import { Marca } from './ui'
@@ -12,9 +12,10 @@ import Farmacia from './Farmacia'
 import Caja from './Caja'
 import BandejaNotificaciones from './BandejaNotificaciones'
 import ReporteCitas from './ReporteCitas'
+import Laboratorio from './Laboratorio'
 import { Encabezado } from './Encabezado'
 
-type Pagina = 'pacientes' | 'citas' | 'usuarios' | 'clinica' | 'farmacia' | 'caja' | 'correos' | 'reportes'
+type Pagina = 'pacientes' | 'citas' | 'usuarios' | 'clinica' | 'farmacia' | 'caja' | 'correos' | 'reportes' | 'laboratorio'
 type SesionActiva = Sesion & { usuario: string; vence: number }
 
 export default function App() {
@@ -46,7 +47,10 @@ function Portal({ sesion, api, salir }: { sesion: SesionActiva; api: PortalApi; 
   const medico = sesion.rol === 'MEDICO'
   const farmacia = sesion.rol === 'FARMACIA'
   const caja = sesion.rol === 'CAJA'
-  const [pagina, setPagina] = useState<Pagina>(admin ? 'usuarios' : medico ? 'clinica' : farmacia ? 'farmacia' : caja ? 'caja' : 'pacientes')
+  const laboratorio = sesion.rol === 'LABORATORIO'
+  const [pagina, setPagina] = useState<Pagina>(
+    admin ? 'usuarios' : medico ? 'clinica' : farmacia ? 'farmacia' : caja ? 'caja' : laboratorio ? 'laboratorio' : 'pacientes',
+  )
   const [paciente, setPaciente] = useState<Paciente | null>(null)
   const [abrirReserva, setAbrirReserva] = useState(false)
   const nav = admin ? [
@@ -56,6 +60,7 @@ function Portal({ sesion, api, salir }: { sesion: SesionActiva; api: PortalApi; 
   ] as const :
     medico ? [{ id: 'clinica', titulo: 'Atención médica', icono: Stethoscope }] as const :
     farmacia ? [{ id: 'farmacia', titulo: 'Farmacia', icono: Pill }] as const :
+    laboratorio ? [{ id: 'laboratorio', titulo: 'Laboratorio', icono: TestTube }] as const :
     caja ? [{ id: 'caja', titulo: 'Caja', icono: Receipt }] as const : [
     { id: 'pacientes', titulo: 'Pacientes', icono: UsersRound },
     { id: 'citas', titulo: 'Citas', icono: CalendarDays },
@@ -86,7 +91,7 @@ function Portal({ sesion, api, salir }: { sesion: SesionActiva; api: PortalApi; 
     <div className="portal-derecha">
       <header className="barra-superior">
         <span className="barra-area"><ClipboardPlus size={17} aria-hidden />
-          {admin ? 'Administración' : medico ? 'Consulta médica' : farmacia ? 'Farmacia' : caja ? 'Caja' : 'Admisión'}</span>
+          {admin ? 'Administración' : medico ? 'Consulta médica' : farmacia ? 'Farmacia' : caja ? 'Caja' : laboratorio ? 'Laboratorio' : 'Admisión'}</span>
         <time className="barra-fecha"><CalendarDays size={16} aria-hidden />{fechaCabecera()}</time>
       </header>
       <main className="workspace">
@@ -99,6 +104,7 @@ function Portal({ sesion, api, salir }: { sesion: SesionActiva; api: PortalApi; 
           pagina === 'clinica' ? <Clinica api={api} /> :
           pagina === 'farmacia' ? <Farmacia api={api} /> :
           pagina === 'caja' ? <Caja api={api} /> :
+          pagina === 'laboratorio' ? <Laboratorio api={api} /> :
           pagina === 'pacientes' ? <Pacientes api={api} paciente={paciente} seleccionar={setPaciente} irCitas={irCitas} /> :
           paciente ? <Citas key={paciente.id} api={api} paciente={paciente} abrirReserva={abrirReserva}
             volver={() => setPagina('pacientes')} /> :

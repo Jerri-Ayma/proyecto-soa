@@ -23,6 +23,7 @@ class SeguridadGateway {
                         .requestMatchers("/api/v1/usuarios", "/api/v1/usuarios/**").hasAuthority("SCOPE_admin")
                         .requestMatchers(HttpMethod.GET, "/api/v1/reportes/citas").hasAuthority("SCOPE_admin")
                         .requestMatchers("/api/v1/historias/**").hasAuthority("SCOPE_medico")
+                        .requestMatchers("/api/v1/laboratorio/**").hasAuthority("SCOPE_laboratorio")
                         .requestMatchers("/api/v1/farmacia/**").hasAuthority("SCOPE_farmacia")
                         .requestMatchers("/api/v1/caja/**").hasAuthority("SCOPE_caja")
                         .requestMatchers(HttpMethod.GET, "/api/v1/notificaciones/correos").hasAuthority("SCOPE_admin")

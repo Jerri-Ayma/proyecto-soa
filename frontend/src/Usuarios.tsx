@@ -58,7 +58,7 @@ function CrearCuenta({ api, cerrar, guardado }: { api: PortalApi; cerrar: () => 
     if (ocupado) return
     const form = new FormData(e.currentTarget)
     const rol = form.get('rol')
-    if (rol !== 'RECEPCION' && rol !== 'MEDICO' && rol !== 'FARMACIA' && rol !== 'CAJA') return
+    if (rol !== 'RECEPCION' && rol !== 'MEDICO' && rol !== 'FARMACIA' && rol !== 'CAJA' && rol !== 'LABORATORIO') return
     setOcupado(true)
     setError('')
     try {
@@ -79,6 +79,7 @@ function CrearCuenta({ api, cerrar, guardado }: { api: PortalApi; cerrar: () => 
         <option value="RECEPCION">Recepción</option><option value="MEDICO">Médico</option>
         <option value="FARMACIA">Farmacia</option>
         <option value="CAJA">Caja</option>
+        <option value="LABORATORIO">Laboratorio</option>
       </select></label>
       {error && <Aviso>{error}</Aviso>}
       <div className="modal-acciones">

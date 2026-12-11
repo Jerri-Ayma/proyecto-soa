@@ -32,7 +32,7 @@ spring:
             - id: clinica
               uri: ${CLINICA_URL:http://127.0.0.1:8083}
               predicates:
-                - Path=/api/v1/historias/**
+                - Path=/api/v1/historias/**,/api/v1/laboratorio/**
             - id: farmacia
               uri: ${FARMACIA_URL:http://127.0.0.1:8084}
               predicates:

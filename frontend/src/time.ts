@@ -5,6 +5,7 @@ const calendario = new Intl.DateTimeFormat('es-PE', {
 const formatoDia = new Intl.DateTimeFormat('es-PE', {
   timeZone: lima, day: 'numeric', month: 'short', year: 'numeric',
 })
+const formatoFechaHora = new Intl.DateTimeFormat('es-PE', { timeZone: lima, dateStyle: 'medium', timeStyle: 'short' })
 
 export function hoyEnLima() {
   const partes = new Intl.DateTimeFormat('en-CA', {
@@ -14,6 +15,7 @@ export function hoyEnLima() {
 }
 
 export const fechaCabecera = () => calendario.format(new Date())
+export const fechaHora = (fecha: string) => formatoFechaHora.format(new Date(fecha))
 export const fechaCita = (inicio: string) => formatoDia.format(new Date(inicio + '-05:00'))
 export const horaCorta = (hora: string) => hora.slice(0, 5)
 export const horaCita = (inicio: string) => horaCorta(inicio.slice(11))
