@@ -1,6 +1,6 @@
 # Paso 1 · Servicio de pacientes
 
-Este módulo del proyecto SOA del Policlínico Solidaridad permite registrar y consultar pacientes. El proyecto incluye [citas](servicios/citas/README.md), [autenticación con API Gateway](PASO-3.md), el [portal de admisión](frontend/README.md), [atención médica e historia clínica](PASO-5.md), [receta médica digital](PASO-6.md), [farmacia y dispensación](PASO-7.md), [caja, pagos y comprobantes](PASO-8.md), [notificaciones](PASO-9.md), la [integración del flujo de atención](PASO-10.md), las [pruebas integrales](PASO-11.md), la [guía de capacitación](PASO-12.md) y el [piloto de puesta en marcha](PASO-13.md).
+Este módulo del proyecto SOA del Policlínico Solidaridad permite registrar y consultar pacientes. El proyecto incluye [citas](servicios/citas/README.md), [autenticación con API Gateway](PASO-3.md), el [portal de admisión](frontend/README.md), [atención médica e historia clínica](PASO-5.md), [receta médica digital](PASO-6.md), [farmacia y dispensación](PASO-7.md), [caja, pagos y comprobantes](PASO-8.md), [notificaciones](PASO-9.md), la [integración del flujo de atención](PASO-10.md), las [pruebas integrales](PASO-11.md), la [guía de capacitación](PASO-12.md), el [piloto de puesta en marcha](PASO-13.md) y la [revisión de Flyway con PostgreSQL 19](PASO-14.md).
 
 ## 1. Abrir el proyecto en IntelliJ IDEA Community 2025.1.1.1
 
@@ -9,7 +9,7 @@ Este módulo del proyecto SOA del Policlínico Solidaridad permite registrar y c
 3. En **Settings → Build, Execution, Deployment → Build Tools → Maven**, usa el Maven incluido en IntelliJ. En **Maven → Runner** usa el JDK del proyecto. Carga o recarga el proyecto desde la ventana **Maven** para descargar las dependencias la primera vez.
 4. Si quieres escribir el código a mano, crea un proyecto Java con Maven y JDK 21 en IntelliJ. Reproduce las rutas y el contenido de los archivos del ZIP. Crea primero `pom.xml`, luego la configuración y la migración, después las clases de `src/main/java` y al final la clase de prueba.
 
-El proyecto mantiene Spring Boot, Spring Data JPA y PostgreSQL, como propone el PDF. Fija Spring Boot 4.2.0 y PostgreSQL 17 para este código. [Requisitos de Spring Boot](https://docs.spring.io/spring-boot/system-requirements.html) · [Abrir proyectos Maven en IntelliJ](https://www.jetbrains.com/help/idea/maven-support.html)
+El proyecto usa Spring Boot 4.2.0, que gestiona Flyway 12.11.0. PostgreSQL 17 es la referencia de `compose.yaml` y de las pruebas de Pacientes con Testcontainers. El piloto local sobre PostgreSQL 19 se documenta en el [paso 14](PASO-14.md). [Requisitos de Spring Boot](https://docs.spring.io/spring-boot/system-requirements.html) · [Abrir proyectos Maven en IntelliJ](https://www.jetbrains.com/help/idea/maven-support.html)
 
 ## 2. Levantar PostgreSQL
 
