@@ -38,7 +38,14 @@ class AgendaController {
     ResponseEntity<ResumenCitas> resumir(
             @RequestParam("desde") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
             @RequestParam("hasta") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta) {
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(agenda.resumir(desde, hasta));
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(agenda.reporte(desde, hasta).resumen());
+    }
+
+    @GetMapping("/reportes/citas/desglose")
+    ResponseEntity<ReporteCitas> reporte(
+            @RequestParam("desde") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
+            @RequestParam("hasta") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(agenda.reporte(desde, hasta));
     }
 
     @GetMapping("/citas/disponibilidad")

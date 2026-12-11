@@ -1,12 +1,12 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { CalendarCheck, CalendarDays, CalendarX, Search } from 'lucide-react'
-import { mensaje, type PortalApi, type ResumenCitas } from './api'
+import { CalendarCheck, CalendarDays, CalendarX, ChartColumn, Search } from 'lucide-react'
+import { mensaje, nombreModalidad, type FilaReporteCitas, type PortalApi, type ReporteCitas as DatosReporte } from './api'
 import { Encabezado } from './Encabezado'
 import { fechaCita, hoyEnLima } from './time'
 import { Aviso, Cargando } from './ui'
 
 type Rango = { desde: string; hasta: string }
-type Resultado = { resumen: ResumenCitas } | { error: string }
+type Resultado = DatosReporte | { error: string }
 
 const indicadores = [
   { id: 'programadas', etiqueta: 'Programadas', icono: CalendarDays, color: 'bg-papel text-violeta' },
@@ -31,8 +31,8 @@ export default function ReporteCitas({ api }: { api: PortalApi }) {
 
   useEffect(() => {
     const controller = new AbortController()
-    api.resumenCitas(rango, controller.signal)
-      .then(resumen => { if (!controller.signal.aborted) setResultado({ resumen }) })
+    api.reporteCitas(rango, controller.signal)
+      .then(reporte => { if (!controller.signal.aborted) setResultado(reporte) })
       .catch(error => { if (!controller.signal.aborted) setResultado({ error: mensaje(error) }) })
     return () => controller.abort()
   }, [api, rango])
@@ -49,7 +49,7 @@ export default function ReporteCitas({ api }: { api: PortalApi }) {
   }
 
   return <>
-    <Encabezado titulo="Reportes de citas" descripcion="Consulta las citas por fecha del turno y estado actual." />
+    <Encabezado titulo="Reportes de citas" descripcion="Consulta los estados de las citas por fecha del turno, especialidad y modalidad." />
     <section className="tarjeta mb-5" aria-labelledby="filtro-reporte">
       <div className="tarjeta-cabecera"><CalendarDays size={20} aria-hidden /><h2 id="filtro-reporte">Rango de fechas</h2></div>
       <form className="tarjeta-cuerpo grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end" onSubmit={aplicar}>
@@ -67,7 +67,7 @@ export default function ReporteCitas({ api }: { api: PortalApi }) {
     </section>
     {resultado === null ? <Cargando texto="Consultando citas…" /> :
       'error' in resultado ? <Aviso>{resultado.error}</Aviso> :
-        <section className="space-y-3" aria-labelledby="resumen-reporte" aria-live="polite">
+        <section className="space-y-4" aria-labelledby="resumen-reporte" aria-live="polite">
           <h2 id="resumen-reporte" className="text-sm font-semibold">
             Del {fechaCita(rango.desde + 'T00:00:00')} al {fechaCita(rango.hasta + 'T00:00:00')}
           </h2>
@@ -82,6 +82,28 @@ export default function ReporteCitas({ api }: { api: PortalApi }) {
               </div>
             )}
           </dl>
+          <DesgloseCitas filas={resultado.desglose} />
         </section>}
   </>
+}
+
+function DesgloseCitas({ filas }: { filas: FilaReporteCitas[] }) {
+  return <section className="tarjeta" aria-labelledby="desglose-citas">
+    <div className="tarjeta-cabecera">
+      <ChartColumn size={20} aria-hidden /><h3 id="desglose-citas">Desglose por especialidad y modalidad</h3>
+    </div>
+    {!filas.length ? <div className="tarjeta-cuerpo"><p className="text-sm text-muted">No hay citas en este rango.</p></div> :
+      <div className="tabla-scroll" tabIndex={0} role="region" aria-labelledby="desglose-citas">
+        <table className="tabla">
+          <thead><tr>
+            <th scope="col">Especialidad</th><th scope="col">Modalidad</th>
+            {indicadores.map(({ id, etiqueta }) => <th key={id} scope="col" className="text-right">{etiqueta}</th>)}
+          </tr></thead>
+          <tbody>{filas.map(fila => <tr key={fila.especialidadId + ':' + fila.modalidad}>
+            <th scope="row">{fila.especialidad}</th><td>{nombreModalidad[fila.modalidad]}</td>
+            {indicadores.map(({ id }) => <td key={id} className="text-right tabular-nums">{numero.format(fila[id])}</td>)}
+          </tr>)}</tbody>
+        </table>
+      </div>}
+  </section>
 }

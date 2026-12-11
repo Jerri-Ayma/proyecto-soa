@@ -52,11 +52,20 @@ class AgendaService {
         return agenda.porPaciente(pacienteId);
     }
 
-    ResumenCitas resumir(LocalDate desde, LocalDate hasta) {
+    ReporteCitas reporte(LocalDate desde, LocalDate hasta) {
         if (hasta.isBefore(desde) || desde.getYear() < 1 || hasta.getYear() > 9999) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Selecciona un rango de fechas válido.");
         }
-        return agenda.resumir(desde, hasta);
+        List<ReporteCitas.Fila> desglose = agenda.desglosar(desde, hasta);
+        long programadas = 0;
+        long atendidas = 0;
+        long canceladas = 0;
+        for (ReporteCitas.Fila fila : desglose) {
+            programadas += fila.programadas();
+            atendidas += fila.atendidas();
+            canceladas += fila.canceladas();
+        }
+        return new ReporteCitas(new ResumenCitas(programadas, atendidas, canceladas), desglose);
     }
 
     Cita reprogramar(long id, Turno nuevo) {

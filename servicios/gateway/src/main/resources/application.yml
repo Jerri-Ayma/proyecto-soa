@@ -28,7 +28,7 @@ spring:
             - id: citas
               uri: ${CITAS_URL:http://127.0.0.1:8081}
               predicates:
-                - Path=/api/v1/citas,/api/v1/citas/**,/api/v1/especialidades,/api/v1/reportes/citas
+                - Path=/api/v1/citas,/api/v1/citas/**,/api/v1/especialidades,/api/v1/reportes/citas,/api/v1/reportes/citas/desglose
             - id: clinica
               uri: ${CLINICA_URL:http://127.0.0.1:8083}
               predicates:
