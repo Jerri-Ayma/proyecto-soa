@@ -1,6 +1,9 @@
 package pe.edu.solidaridad.clinica;
 
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.time.ZoneId;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.jdbc.core.RowMapper;
@@ -9,6 +12,10 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 class HistoriaRepository {
+
+    private static final ZoneId LIMA = ZoneId.of("America/Lima");
+    private static final String LETRAS_ES = "áéíóúüÁÉÍÓÚÜÑ";
+    private static final String LETRAS_BUSQUEDA = "aeiouuaeiouuñ";
 
     record EstadoCita(String estado, boolean pagoRegistrado) {}
 
@@ -21,6 +28,41 @@ class HistoriaRepository {
 
     HistoriaRepository(JdbcClient jdbc) {
         this.jdbc = jdbc;
+    }
+
+    List<BusquedaConsultas.Resultado> buscar(String dni, String nombre, LocalDate fecha, int limite, long offset) {
+        var sql = new StringBuilder("""
+                SELECT c.id AS consulta_id, c.paciente_id, c.cita_id, c.registrada_en,
+                       p.dni, p.nombres, p.apellidos
+                FROM clinica.consultas c JOIN public.pacientes p ON p.id = c.paciente_id
+                WHERE TRUE
+                """);
+        var parametros = new HashMap<String, Object>();
+        if (!dni.isEmpty()) {
+            sql.append(" AND p.dni = :dni");
+            parametros.put("dni", dni);
+        }
+        if (!nombre.isEmpty()) {
+            sql.append("""
+                     AND lower(translate(p.nombres || ' ' || p.apellidos, :letras, :equivalentes))
+                         LIKE lower(translate(:patron, :letras, :equivalentes)) ESCAPE '!'
+                    """);
+            parametros.put("letras", LETRAS_ES);
+            parametros.put("equivalentes", LETRAS_BUSQUEDA);
+            parametros.put("patron", "%" + nombre.replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%");
+        }
+        if (fecha != null) {
+            sql.append(" AND c.registrada_en >= :desde AND c.registrada_en < :hasta");
+            parametros.put("desde", fecha.atStartOfDay(LIMA).toOffsetDateTime());
+            parametros.put("hasta", fecha.plusDays(1).atStartOfDay(LIMA).toOffsetDateTime());
+        }
+        sql.append(" ORDER BY c.registrada_en DESC, c.id DESC LIMIT :limite OFFSET :offset");
+        parametros.put("limite", limite);
+        parametros.put("offset", offset);
+        return jdbc.sql(sql.toString()).params(parametros).query((rs, fila) -> new BusquedaConsultas.Resultado(
+                rs.getLong("consulta_id"), rs.getLong("paciente_id"), rs.getLong("cita_id"),
+                rs.getString("dni"), rs.getString("nombres"), rs.getString("apellidos"),
+                rs.getObject("registrada_en", OffsetDateTime.class))).list();
     }
 
     boolean pacienteExiste(long pacienteId) {

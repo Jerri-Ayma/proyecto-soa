@@ -1,5 +1,6 @@
 package pe.edu.solidaridad.clinica;
 
+import java.time.LocalDate;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -8,11 +9,33 @@ import org.springframework.web.server.ResponseStatusException;
 
 @Service
 class HistoriaService {
+    private static final int RESULTADOS_POR_PAGINA = 20;
+
 
     private final HistoriaRepository historias;
 
     HistoriaService(HistoriaRepository historias) {
         this.historias = historias;
+    }
+
+    BusquedaConsultas buscar(String dni, String nombre, LocalDate fecha, int pagina) {
+        if (dni.isBlank() && nombre.isBlank() && fecha == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ingresa un DNI, nombre o fecha de consulta.");
+        }
+        if (!dni.isEmpty() && !dni.matches("[0-9]{8}")) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El DNI debe tener ocho dígitos.");
+        }
+        if (nombre.length() > 201) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El nombre es demasiado largo.");
+        }
+        if (fecha != null && (fecha.getYear() < 1 || fecha.getYear() > 9999)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La fecha está fuera del rango admitido.");
+        }
+        long offset = ((long) pagina - 1) * RESULTADOS_POR_PAGINA;
+        var resultados = historias.buscar(dni, nombre, fecha, RESULTADOS_POR_PAGINA + 1, offset);
+        boolean haySiguiente = resultados.size() > RESULTADOS_POR_PAGINA;
+        return new BusquedaConsultas(pagina, haySiguiente,
+                haySiguiente ? resultados.subList(0, RESULTADOS_POR_PAGINA) : resultados);
     }
 
     List<Consulta> historia(long pacienteId) {

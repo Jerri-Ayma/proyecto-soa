@@ -27,6 +27,11 @@ export type DatosConsulta = { motivo: string; sintomas: string | null; diagnosti
 export type Consulta = DatosConsulta & {
   id: number; pacienteId: number; citaId: number; medico: string; registradaEn: string; modalidad: Modalidad
 }
+export type FiltrosConsulta = { dni?: string; nombre?: string; fecha?: string }
+export type ResultadoConsulta = Pick<Paciente, 'dni' | 'nombres' | 'apellidos'> & {
+  consultaId: number; pacienteId: number; citaId: number; registradaEn: string
+}
+export type BusquedaConsultas = { pagina: number; haySiguiente: boolean; resultados: ResultadoConsulta[] }
 export type Examen = {
   id: number; nombre: string; solicitadoPor: string; solicitadoEn: string
   resultado: string | null; registradoPor: string | null; registradoEn: string | null
@@ -132,6 +137,10 @@ export function api(token: string, onUnauthorized: () => void) {
     usuarios: (signal?: AbortSignal) => run<Usuario[]>('/usuarios', { signal }),
     crearCuenta: (usuario: string, clave: string, rol: Exclude<Rol, 'ADMIN'>) =>
       run<Usuario>('/usuarios', { method: 'POST', body: { usuario, clave, rol } }),
+    buscarConsultas: (filtros: FiltrosConsulta, pagina: number, signal?: AbortSignal) =>
+      run<BusquedaConsultas>('/historias/consultas/buscar?' + new URLSearchParams({
+        ...filtros, pagina: String(pagina),
+      }), { signal }),
     historia: (pacienteId: number, signal?: AbortSignal) =>
       run<{ pacienteId: number; consultas: Consulta[] }>('/historias/paciente/' + pacienteId, { signal }),
     registrarConsulta: (cita: Cita, datos: DatosConsulta) =>
