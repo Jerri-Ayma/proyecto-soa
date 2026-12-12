@@ -20,3 +20,4 @@ export const fechaCita = (inicio: string) => formatoDia.format(new Date(inicio +
 export const horaCorta = (hora: string) => hora.slice(0, 5)
 export const horaCita = (inicio: string) => horaCorta(inicio.slice(11))
 export const sePuedeEditar = (inicio: string) => new Date(inicio + '-05:00').getTime() > Date.now()
+export const turnoTerminado = (inicio: string) => new Date(inicio + '-05:00').getTime() + 30 * 60_000 <= Date.now()

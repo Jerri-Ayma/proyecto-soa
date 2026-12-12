@@ -11,6 +11,7 @@ import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -78,6 +79,12 @@ class AgendaController {
     @DeleteMapping("/citas/{id}")
     ResponseEntity<Void> cancelar(@PathVariable("id") @Positive long id) {
         agenda.cancelar(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PatchMapping("/citas/{id}/inasistencia")
+    ResponseEntity<Void> registrarInasistencia(@PathVariable("id") @Positive long id) {
+        agenda.registrarInasistencia(id);
         return ResponseEntity.noContent().build();
     }
 }

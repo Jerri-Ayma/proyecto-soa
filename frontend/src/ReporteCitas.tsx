@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { CalendarCheck, CalendarDays, CalendarX, ChartColumn, Search } from 'lucide-react'
-import { mensaje, nombreModalidad, type FilaReporteCitas, type PortalApi, type ReporteCitas as DatosReporte } from './api'
+import { CalendarCheck, CalendarDays, CalendarX, ChartColumn, Search, UserRoundX } from 'lucide-react'
+import { mensaje, nombreModalidad, type FilaReporteCitas, type IndicadoresCitas, type PortalApi, type ReporteCitas as DatosReporte } from './api'
 import { Encabezado } from './Encabezado'
 import { fechaCita, hoyEnLima } from './time'
 import { Aviso, Cargando } from './ui'
@@ -8,12 +8,32 @@ import { Aviso, Cargando } from './ui'
 type Rango = { desde: string; hasta: string }
 type Resultado = DatosReporte | { error: string }
 
-const indicadores = [
+const estados = [
   { id: 'programadas', etiqueta: 'Programadas', icono: CalendarDays },
   { id: 'atendidas', etiqueta: 'Atendidas', icono: CalendarCheck },
   { id: 'canceladas', etiqueta: 'Canceladas', icono: CalendarX },
+  { id: 'inasistencias', etiqueta: 'Inasistencias', icono: UserRoundX },
 ] as const
 const numero = new Intl.NumberFormat('es-PE')
+const decimal = new Intl.NumberFormat('es-PE', { maximumFractionDigits: 2 })
+const porcentaje = new Intl.NumberFormat('es-PE', { style: 'percent', maximumFractionDigits: 2 })
+
+const tasas = [
+  { id: 'tasaCancelacion', etiqueta: 'Tasa de cancelación', base: 'Sobre todas las citas del período' },
+  { id: 'tasaInasistencia', etiqueta: 'Tasa de inasistencia', base: 'Sobre citas atendidas o con inasistencia registrada' },
+] as const
+
+function formatearTasa(tasa: number | null) {
+  return tasa === null ? 'Sin datos' : porcentaje.format(tasa / 100)
+}
+
+function formatearDias(dias: number | null) {
+  return dias === null ? 'Sin datos' : decimal.format(dias) + ' d'
+}
+
+function muestra(total: number) {
+  return numero.format(total) + (total === 1 ? ' cita con fechas registradas' : ' citas con fechas registradas')
+}
 
 function mesActual(): Rango {
   const hoy = hoyEnLima()
@@ -49,7 +69,7 @@ export default function ReporteCitas({ api }: { api: PortalApi }) {
   }
 
   return <>
-    <Encabezado titulo="Reportes de citas" descripcion="Consulta los estados de las citas por fecha del turno, especialidad y modalidad." />
+    <Encabezado titulo="Reportes de citas" descripcion="Consulta los estados e indicadores por fecha del turno, especialidad y modalidad." />
     <section className="tarjeta mb-5" aria-labelledby="filtro-reporte">
       <div className="tarjeta-cabecera"><CalendarDays size={20} aria-hidden /><h2 id="filtro-reporte">Rango de fechas</h2></div>
       <form className="tarjeta-cuerpo grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end" onSubmit={aplicar}>
@@ -71,8 +91,8 @@ export default function ReporteCitas({ api }: { api: PortalApi }) {
           <h2 id="resumen-reporte" className="reporte-periodo">
             Del {fechaCita(rango.desde + 'T00:00:00')} al {fechaCita(rango.hasta + 'T00:00:00')}
           </h2>
-          <dl className="reporte-indicadores">
-            {indicadores.map(({ id, etiqueta, icono: Icono }) =>
+          <dl className="reporte-indicadores grid-cols-1 sm:grid-cols-2 xl:grid-cols-4">
+            {estados.map(({ id, etiqueta, icono: Icono }) =>
               <div key={id} className="tarjeta reporte-indicador" data-estado={id}>
                 <span className="reporte-icono"><Icono size={21} aria-hidden /></span>
                 <div>
@@ -82,9 +102,30 @@ export default function ReporteCitas({ api }: { api: PortalApi }) {
               </div>
             )}
           </dl>
+          <Indicadores datos={resultado.resumen.indicadores} />
           <DesgloseCitas filas={resultado.desglose} />
         </section>}
   </>
+}
+
+function Indicadores({ datos }: { datos: IndicadoresCitas }) {
+  return <section className="tarjeta" aria-labelledby="indicadores-citas">
+    <div className="tarjeta-cabecera">
+      <ChartColumn size={20} aria-hidden /><h3 id="indicadores-citas">Indicadores operativos</h3>
+    </div>
+    <dl className="tarjeta-cuerpo grid gap-4 md:grid-cols-3">
+      {tasas.map(({ id, etiqueta, base }) => <div key={id} className="rounded-xl border border-linea bg-papel p-4">
+        <dt className="text-sm font-semibold">{etiqueta}</dt>
+        <dd className="mt-2 text-xl font-bold tabular-nums">{formatearTasa(datos[id])}</dd>
+        <dd className="mt-1 text-xs text-muted">{base}</dd>
+      </div>)}
+      <div className="rounded-xl border border-linea bg-papel p-4">
+        <dt className="text-sm font-semibold">Tiempo promedio hasta la atención</dt>
+        <dd className="mt-2 text-xl font-bold tabular-nums">{formatearDias(datos.diasHastaAtencion)}</dd>
+        <dd className="mt-1 text-xs text-muted">{muestra(datos.citasConTiempo)}</dd>
+      </div>
+    </dl>
+  </section>
 }
 
 function DesgloseCitas({ filas }: { filas: FilaReporteCitas[] }) {
@@ -97,11 +138,17 @@ function DesgloseCitas({ filas }: { filas: FilaReporteCitas[] }) {
         <table className="tabla">
           <thead><tr>
             <th scope="col">Especialidad</th><th scope="col">Modalidad</th>
-            {indicadores.map(({ id, etiqueta }) => <th key={id} scope="col" className="text-right">{etiqueta}</th>)}
+            {estados.map(({ id, etiqueta }) => <th key={id} scope="col" className="text-right">{etiqueta}</th>)}
+            {tasas.map(({ id, etiqueta }) => <th key={id} scope="col" className="text-right">{etiqueta}</th>)}
+            <th scope="col" className="text-right">Tiempo promedio</th>
           </tr></thead>
           <tbody>{filas.map(fila => <tr key={fila.especialidadId + ':' + fila.modalidad}>
             <th scope="row">{fila.especialidad}</th><td>{nombreModalidad[fila.modalidad]}</td>
-            {indicadores.map(({ id }) => <td key={id} className="text-right tabular-nums">{numero.format(fila[id])}</td>)}
+            {estados.map(({ id }) => <td key={id} className="text-right tabular-nums">{numero.format(fila[id])}</td>)}
+            {tasas.map(({ id }) => <td key={id} className="text-right tabular-nums">{formatearTasa(fila.indicadores[id])}</td>)}
+            <td className="text-right tabular-nums">{formatearDias(fila.indicadores.diasHastaAtencion)}
+              {fila.indicadores.citasConTiempo > 0 && <small>{muestra(fila.indicadores.citasConTiempo)}</small>}
+            </td>
           </tr>)}</tbody>
         </table>
       </div>}

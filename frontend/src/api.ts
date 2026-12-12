@@ -16,10 +16,16 @@ export type Modalidad = keyof typeof nombreModalidad
 export type Turno = { especialidadId: number; fecha: string; hora: string; modalidad?: Modalidad }
 export type Cita = {
   id: number; pacienteId: number; especialidadId: number; inicio: string
-  codigoReserva: string; estado: 'PROGRAMADA' | 'CANCELADA' | 'ATENDIDA'; pagoRegistrado: boolean
+  codigoReserva: string; estado: 'PROGRAMADA' | 'CANCELADA' | 'ATENDIDA' | 'NO_ASISTIO'; pagoRegistrado: boolean
   modalidad: Modalidad
 }
-export type ResumenCitas = { programadas: number; atendidas: number; canceladas: number }
+export type IndicadoresCitas = {
+  tasaCancelacion: number | null; tasaInasistencia: number | null; diasHastaAtencion: number | null
+  citasConTiempo: number
+}
+export type ResumenCitas = {
+  programadas: number; atendidas: number; canceladas: number; inasistencias: number; indicadores: IndicadoresCitas
+}
 export type FilaReporteCitas = ResumenCitas & { especialidadId: number; especialidad: string; modalidad: Modalidad }
 export type ReporteCitas = { resumen: ResumenCitas; desglose: FilaReporteCitas[] }
 export type Usuario = { id: number; usuario: string; rol: Rol; activo: boolean }
@@ -134,6 +140,7 @@ export function api(token: string, onUnauthorized: () => void) {
       run<Cita>('/citas', { method: 'POST', body: { pacienteId, turno } }),
     reprogramar: (id: number, turno: Turno) => run<Cita>('/citas/' + id, { method: 'PUT', body: turno }),
     cancelar: (id: number) => run<void>('/citas/' + id, { method: 'DELETE' }),
+    registrarInasistencia: (id: number) => run<void>(`/citas/${id}/inasistencia`, { method: 'PATCH' }),
     usuarios: (signal?: AbortSignal) => run<Usuario[]>('/usuarios', { signal }),
     crearCuenta: (usuario: string, clave: string, rol: Exclude<Rol, 'ADMIN'>) =>
       run<Usuario>('/usuarios', { method: 'POST', body: { usuario, clave, rol } }),

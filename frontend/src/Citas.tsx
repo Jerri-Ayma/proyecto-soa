@@ -1,17 +1,19 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { CalendarDays, CalendarPlus, Clock3, Pencil, UserRound, XCircle } from 'lucide-react'
+import { CalendarDays, CalendarPlus, Clock3, Pencil, UserRound, UserRoundX, XCircle } from 'lucide-react'
 import { ApiError, mensaje, nombreModalidad, type Cita, type Especialidad, type Modalidad, type Paciente, type PortalApi } from './api'
 import { Encabezado } from './Encabezado'
 import { EstadoPagoCita } from './EstadoPagoCita'
-import { fechaCita, horaCita, horaCorta, hoyEnLima, sePuedeEditar } from './time'
+import { fechaCita, horaCita, horaCorta, hoyEnLima, sePuedeEditar, turnoTerminado } from './time'
 import { Aviso, Cargando, Modal } from './ui'
 
-type Filtro = 'Todas' | 'Programadas' | 'Atendidas' | 'Canceladas'
-const filtros: Filtro[] = ['Todas', 'Programadas', 'Atendidas', 'Canceladas']
+const filtros = ['Todas', 'Programadas', 'Atendidas', 'Canceladas', 'Inasistencias'] as const
+type Filtro = (typeof filtros)[number]
+type Cierre = { cita: Cita; accion: 'cancelar' | 'inasistencia' }
 const estados = {
   PROGRAMADA: { etiqueta: 'Programada', filtro: 'Programadas', estilo: 'estado-activo' },
   ATENDIDA: { etiqueta: 'Atendida', filtro: 'Atendidas', estilo: 'estado-atendido' },
   CANCELADA: { etiqueta: 'Cancelada', filtro: 'Canceladas', estilo: 'estado-cancelado' },
+  NO_ASISTIO: { etiqueta: 'No asistió', filtro: 'Inasistencias', estilo: 'estado-cancelado' },
 } as const
 
 export default function Citas({ api, paciente, abrirReserva, volver }: {
@@ -23,7 +25,7 @@ export default function Citas({ api, paciente, abrirReserva, volver }: {
   const [version, actualizar] = useState(0)
   const [filtro, setFiltro] = useState<Filtro>('Todas')
   const [edicion, setEdicion] = useState<Cita | 'nueva' | null>(abrirReserva && paciente.activo ? 'nueva' : null)
-  const [cancelacion, setCancelacion] = useState<Cita | null>(null)
+  const [cierre, setCierre] = useState<Cierre | null>(null)
   const [noticia, setNoticia] = useState('')
 
   useEffect(() => {
@@ -59,7 +61,7 @@ export default function Citas({ api, paciente, abrirReserva, volver }: {
     <section className="tarjeta agenda" aria-labelledby="agenda-titulo">
       <div className="agenda-cabecera">
         <div className="tarjeta-cabecera"><CalendarDays size={20} aria-hidden /><h2 id="agenda-titulo">Citas del paciente</h2></div>
-        <div className="filtros" role="group" aria-label="Filtrar citas">
+        <div className="filtros min-w-0 flex-wrap" role="group" aria-label="Filtrar citas">
           {filtros.map(opcion => <button type="button" key={opcion} aria-pressed={filtro === opcion} onClick={() => setFiltro(opcion)}>{opcion}</button>)}
         </div>
         <button type="button" className="boton boton-secundario" disabled={consulta.cargando}
@@ -68,7 +70,7 @@ export default function Citas({ api, paciente, abrirReserva, volver }: {
       {consulta.cargando ? <Cargando texto="Consultando citas…" /> : consulta.error ? <div className="tarjeta-cuerpo space-y-3">
         <Aviso>{consulta.error}</Aviso>
         <button type="button" className="boton boton-secundario" onClick={() => actualizar(v => v + 1)}>Volver a cargar</button>
-      </div> : visibles.length ? <div className="tabla-scroll">
+      </div> : visibles.length ? <div className="tabla-scroll relative">
         <table className="tabla">
           <thead><tr><th scope="col">Reserva</th><th scope="col">Especialidad</th><th scope="col">Modalidad</th><th scope="col">Fecha y hora</th>
             <th scope="col">Estado</th><th scope="col">Pago</th><th scope="col"><span className="sr-only">Acciones</span></th></tr></thead>
@@ -79,17 +81,25 @@ export default function Citas({ api, paciente, abrirReserva, volver }: {
             <td><span>{fechaCita(cita.inicio)}</span><small>{horaCita(cita.inicio)}</small></td>
             <td><span className={'estado ' + estados[cita.estado].estilo}>{estados[cita.estado].etiqueta}</span></td>
             <td><EstadoPagoCita cita={cita} /></td>
-            <td>{cita.estado === 'PROGRAMADA' && !cita.pagoRegistrado && sePuedeEditar(cita.inicio) && <div className="acciones-tabla">
-              <button type="button" className="boton-icono" onClick={() => setEdicion(cita)}
-                aria-label={'Reprogramar ' + cita.codigoReserva} title="Reprogramar"><Pencil size={17} aria-hidden /></button>
-              <button type="button" className="boton-icono peligro-texto" onClick={() => setCancelacion(cita)}
-                aria-label={'Cancelar ' + cita.codigoReserva} title="Cancelar"><XCircle size={18} aria-hidden /></button>
+            <td>{cita.estado === 'PROGRAMADA' && <div className="acciones-tabla">
+              {!cita.pagoRegistrado && sePuedeEditar(cita.inicio) && <>
+                <button type="button" className="boton-icono" onClick={() => setEdicion(cita)}
+                  aria-label={'Reprogramar ' + cita.codigoReserva} title="Reprogramar"><Pencil size={17} aria-hidden /></button>
+                <button type="button" className="boton-icono peligro-texto" onClick={() => setCierre({ cita, accion: 'cancelar' })}
+                  aria-label={'Cancelar ' + cita.codigoReserva} title="Cancelar"><XCircle size={18} aria-hidden /></button>
+              </>}
+              {turnoTerminado(cita.inicio) && <button type="button" className="boton boton-secundario"
+                aria-label={'Registrar inasistencia de ' + cita.codigoReserva}
+                onClick={() => setCierre({ cita, accion: 'inasistencia' })}>
+                <UserRoundX size={17} aria-hidden />Marcar inasistencia
+              </button>}
             </div>}</td>
           </tr>)}</tbody>
         </table>
       </div> : <div className="vacio">
         <span className="vacio-icono"><CalendarDays size={28} strokeWidth={1.6} aria-hidden /></span>
-        <h3>{filtro === 'Todas' ? 'El paciente todavía no tiene citas' : 'No hay citas ' + filtro.toLowerCase()}</h3>
+        <h3>{filtro === 'Todas' ? 'El paciente todavía no tiene citas' :
+          filtro === 'Inasistencias' ? 'No hay inasistencias registradas' : 'No hay citas ' + filtro.toLowerCase()}</h3>
         {filtro === 'Todas' && paciente.activo && <p>Usa «Reservar cita» para elegir el primer turno.</p>}
       </div>}
     </section>
@@ -102,9 +112,12 @@ export default function Citas({ api, paciente, abrirReserva, volver }: {
         setNoticia((nueva ? 'Reserva confirmada. ' : 'Cita reprogramada. ') + cita.codigoReserva + '. Usa este código para registrar el pago en Caja.')
         actualizar(v => v + 1)
       }} />}
-    {cancelacion && <CancelarCita api={api} cita={cancelacion} cerrar={() => setCancelacion(null)} cancelada={() => {
-      setNoticia('Cita ' + cancelacion.codigoReserva + ' cancelada. El turno volvió a estar disponible.')
-      setCancelacion(null)
+    {cierre && <CerrarCita api={api} cierre={cierre} cerrar={() => setCierre(null)} guardado={() => {
+      const codigo = cierre.cita.codigoReserva
+      setNoticia(cierre.accion === 'cancelar'
+        ? 'Cita ' + codigo + ' cancelada. El turno volvió a estar disponible.'
+        : 'Inasistencia registrada para ' + codigo + '.')
+      setCierre(null)
       setFiltro('Todas')
       actualizar(v => v + 1)
     }} />}
@@ -216,26 +229,36 @@ function EditorCita({ api, paciente, catalogo, cita, cerrar, guardado }: {
   </Modal>
 }
 
-function CancelarCita({ api, cita, cerrar, cancelada }: {
-  api: PortalApi; cita: Cita; cerrar: () => void; cancelada: () => void
+function CerrarCita({ api, cierre, cerrar, guardado }: {
+  api: PortalApi; cierre: Cierre; cerrar: () => void; guardado: () => void
 }) {
+  const { cita, accion } = cierre
+  const esInasistencia = accion === 'inasistencia'
   const [ocupado, setOcupado] = useState(false)
   const [error, setError] = useState('')
-  async function cancelar() {
+  async function confirmar() {
     if (ocupado) return
     setOcupado(true)
     setError('')
-    try { await api.cancelar(cita.id); cancelada() }
+    try {
+      await (esInasistencia ? api.registrarInasistencia(cita.id) : api.cancelar(cita.id))
+      guardado()
+    }
     catch (err) { setError(mensaje(err)) }
     finally { setOcupado(false) }
   }
-  return <Modal titulo={'Cancelar ' + cita.codigoReserva} cerrar={cerrar} ocupado={ocupado}>
+  return <Modal titulo={(esInasistencia ? 'Registrar inasistencia de ' : 'Cancelar ') + cita.codigoReserva}
+    cerrar={cerrar} ocupado={ocupado}>
     <div className="modal-cuerpo">
-      <p>El turno del <strong>{fechaCita(cita.inicio)} a las {horaCita(cita.inicio)}</strong> quedará disponible para otra reserva.</p>
+      {esInasistencia ? <p>Confirma que el paciente faltó al turno del <strong>{fechaCita(cita.inicio)} a las {horaCita(cita.inicio)}</strong>.
+        {cita.pagoRegistrado && ' El pago y el comprobante se conservarán.'}</p> :
+        <p>El turno del <strong>{fechaCita(cita.inicio)} a las {horaCita(cita.inicio)}</strong> quedará disponible para otra reserva.</p>}
       {error && <Aviso>{error}</Aviso>}
       <div className="modal-acciones">
         <button type="button" className="boton boton-secundario" onClick={cerrar} disabled={ocupado}>Conservar cita</button>
-        <button type="button" className="boton boton-peligro" onClick={cancelar} disabled={ocupado}>{ocupado ? 'Cancelando…' : 'Cancelar cita'}</button>
+        <button type="button" className="boton boton-peligro" onClick={confirmar} disabled={ocupado}>
+          {ocupado ? 'Guardando…' : esInasistencia ? 'Confirmar inasistencia' : 'Cancelar cita'}
+        </button>
       </div>
     </div>
   </Modal>

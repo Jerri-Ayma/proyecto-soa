@@ -4,6 +4,7 @@ import java.sql.Types;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -93,21 +94,52 @@ class AgendaRepository {
                 """).param("pacienteId", pacienteId).query(Cita.class).list();
     }
 
-    List<ReporteCitas.Fila> desglosar(LocalDate desde, LocalDate hasta) {
-        return jdbc.sql("""
-                SELECT e.id AS especialidad_id, e.nombre AS especialidad, r.modalidad,
-                       count(*) FILTER (WHERE r.estado = 'PROGRAMADA') AS programadas,
-                       count(*) FILTER (WHERE r.estado = 'ATENDIDA') AS atendidas,
-                       count(*) FILTER (WHERE r.estado = 'CANCELADA') AS canceladas
-                FROM citas.reservas r JOIN citas.especialidades e ON e.id = r.especialidad_id
-                WHERE r.inicio >= :inicio AND r.inicio < :finExclusivo
-                GROUP BY e.id, e.nombre, r.modalidad
-                ORDER BY e.nombre, r.modalidad
+    ReporteCitas reporte(LocalDate desde, LocalDate hasta) {
+        List<ResultadoReporte> resultados = jdbc.sql("""
+                WITH conteos AS (
+                    SELECT GROUPING(e.id) AS resumen, e.id AS especialidad_id, e.nombre AS especialidad, r.modalidad,
+                           count(*) AS total,
+                           count(*) FILTER (WHERE r.estado = 'PROGRAMADA') AS programadas,
+                           count(*) FILTER (WHERE r.estado = 'ATENDIDA') AS atendidas,
+                           count(*) FILTER (WHERE r.estado = 'CANCELADA') AS canceladas,
+                           count(*) FILTER (WHERE r.estado = 'NO_ASISTIO') AS inasistencias,
+                           count(d.dias) AS citas_con_tiempo,
+                           round(avg(d.dias), 2) AS dias_hasta_atencion
+                    FROM citas.reservas r JOIN citas.especialidades e ON e.id = r.especialidad_id
+                    CROSS JOIN LATERAL (
+                        SELECT CASE WHEN r.estado = 'ATENDIDA'
+                            THEN EXTRACT(EPOCH FROM (r.atendida_en - r.reservada_en)) / 86400 END AS dias
+                    ) d
+                    WHERE r.inicio >= :inicio AND r.inicio < :finExclusivo
+                    GROUP BY GROUPING SETS ((), (e.id, e.nombre, r.modalidad))
+                )
+                SELECT conteos.*, round(100.0 * canceladas / nullif(total, 0), 2) AS tasa_cancelacion,
+                       round(100.0 * inasistencias / nullif(atendidas + inasistencias, 0), 2) AS tasa_inasistencia
+                FROM conteos
+                ORDER BY resumen DESC, especialidad, modalidad
                 """)
                 .param("inicio", desde.atStartOfDay())
                 .param("finExclusivo", hasta.plusDays(1).atStartOfDay())
-                .query(ReporteCitas.Fila.class).list();
+                .query((rs, row) -> {
+                    var indicadores = new IndicadoresCitas(rs.getBigDecimal("tasa_cancelacion"),
+                            rs.getBigDecimal("tasa_inasistencia"), rs.getBigDecimal("dias_hasta_atencion"),
+                            rs.getLong("citas_con_tiempo"));
+                    var resumen = new ResumenCitas(rs.getLong("programadas"), rs.getLong("atendidas"),
+                            rs.getLong("canceladas"), rs.getLong("inasistencias"), indicadores);
+                    return new ResultadoReporte(rs.getLong("especialidad_id"), rs.getString("especialidad"),
+                            rs.getString("modalidad"), resumen);
+                }).list();
+        List<ReporteCitas.Fila> desglose = new ArrayList<>();
+        for (ResultadoReporte fila : resultados.subList(1, resultados.size())) {
+            ResumenCitas conteo = fila.conteo();
+            desglose.add(new ReporteCitas.Fila(fila.especialidadId(), fila.especialidad(), fila.modalidad(),
+                    conteo.programadas(), conteo.atendidas(), conteo.canceladas(), conteo.inasistencias(),
+                    conteo.indicadores()));
+        }
+        return new ReporteCitas(resultados.getFirst().conteo(), desglose);
     }
+
+    private record ResultadoReporte(long especialidadId, String especialidad, String modalidad, ResumenCitas conteo) {}
 
     Optional<Cita> reprogramar(long id, Turno nuevo, LocalDateTime ahora) {
         return jdbc.sql("""
@@ -130,5 +162,12 @@ class AgendaRepository {
                 UPDATE citas.reservas SET estado = 'CANCELADA'
                 WHERE id = :id AND estado = 'PROGRAMADA' AND inicio > :ahora AND NOT pago_registrado
                 """).param("id", id).param("ahora", ahora).update() == 1;
+    }
+
+    boolean registrarInasistencia(long id, LocalDateTime limite) {
+        return jdbc.sql("""
+                UPDATE citas.reservas SET estado = 'NO_ASISTIO'
+                WHERE id = :id AND estado = 'PROGRAMADA' AND inicio <= :limite
+                """).param("id", id).param("limite", limite).update() == 1;
     }
 }

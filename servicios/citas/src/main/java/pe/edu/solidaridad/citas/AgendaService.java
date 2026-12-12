@@ -13,6 +13,8 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 class AgendaService {
 
+    private static final int MINUTOS_TURNO = 30;
+
     private final AgendaRepository agenda;
     private final PacienteClient pacientes;
     private final Clock reloj;
@@ -58,16 +60,7 @@ class AgendaService {
         if (hasta.isBefore(desde) || desde.getYear() < 1 || hasta.getYear() > 9999) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Selecciona un rango de fechas válido.");
         }
-        List<ReporteCitas.Fila> desglose = agenda.desglosar(desde, hasta);
-        long programadas = 0;
-        long atendidas = 0;
-        long canceladas = 0;
-        for (ReporteCitas.Fila fila : desglose) {
-            programadas += fila.programadas();
-            atendidas += fila.atendidas();
-            canceladas += fila.canceladas();
-        }
-        return new ReporteCitas(new ResumenCitas(programadas, atendidas, canceladas), desglose);
+        return agenda.reporte(desde, hasta);
     }
 
     Cita reprogramar(long id, Turno nuevo) {
@@ -87,6 +80,14 @@ class AgendaService {
         throw new ResponseStatusException(HttpStatus.CONFLICT, cita.pagoRegistrado()
                 ? "La cita ya tiene un pago registrado y no se puede cancelar."
                 : "La cita ya comenzó o ya fue atendida.");
+    }
+
+    void registrarInasistencia(long id) {
+        LocalDateTime limite = LocalDateTime.now(reloj).minusMinutes(MINUTOS_TURNO);
+        if (agenda.registrarInasistencia(id, limite)) return;
+        if ("NO_ASISTIO".equals(porId(id).estado())) return;
+        throw new ResponseStatusException(HttpStatus.CONFLICT,
+                "Solo puedes registrar la inasistencia de una cita programada cuyo turno ya terminó.");
     }
 
     private void verificarEspecialidad(long especialidadId) {

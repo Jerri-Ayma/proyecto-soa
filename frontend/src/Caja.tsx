@@ -9,7 +9,9 @@ const moneda = new Intl.NumberFormat('es-PE', { style: 'currency', currency: 'PE
 const fechaPago = new Intl.DateTimeFormat('es-PE', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Lima' })
 const metodos: Record<MetodoPago, string> = { EFECTIVO: 'Efectivo', TARJETA: 'Tarjeta', TRANSFERENCIA: 'Transferencia' }
 const tipos: Record<TipoComprobante, string> = { BOLETA: 'Boleta', FACTURA: 'Factura' }
-const estados: Record<CitaCaja['estado'], string> = { PROGRAMADA: 'Programada', ATENDIDA: 'Atendida', CANCELADA: 'Cancelada' }
+const estados: Record<CitaCaja['estado'], string> = {
+  PROGRAMADA: 'Programada', ATENDIDA: 'Atendida', CANCELADA: 'Cancelada', NO_ASISTIO: 'No asistió',
+}
 
 export default function Caja({ api }: { api: PortalApi }) {
   const [vista, setVista] = useState<'cobros' | 'comprobantes'>('cobros')
@@ -94,12 +96,12 @@ function Cobros({ api, citaId, seleccionar, verComprobante }: {
 function DetalleCobro({ cita, comprobante, cobrar, verComprobante }: {
   cita: CitaCaja; comprobante: Comprobante | null; cobrar: () => void; verComprobante: (id: number) => void
 }) {
-  const cancelada = cita.estado === 'CANCELADA'
+  const bloqueada = cita.estado === 'CANCELADA' || cita.estado === 'NO_ASISTIO'
   const importe = comprobante?.importe ?? cita.tarifa
   return <section className="tarjeta" aria-labelledby="resultado-caja">
     <div className="tarjeta-cabecera"><CircleDollarSign size={20} aria-hidden /><h2 id="resultado-caja">CITA-{cita.id}</h2>
-      <span className={'estado ml-auto ' + (comprobante ? 'estado-atendido' : cancelada ? 'estado-cancelado' : 'estado-activo')}>
-        {comprobante ? 'Pagada' : cancelada ? 'Cancelada' : 'Pendiente de pago'}
+      <span className={'estado ml-auto ' + (comprobante ? 'estado-atendido' : bloqueada ? 'estado-cancelado' : 'estado-activo')}>
+        {comprobante ? 'Pagada' : bloqueada ? estados[cita.estado] : 'Pendiente de pago'}
       </span>
     </div>
     <dl className="caja-datos">
@@ -112,9 +114,9 @@ function DetalleCobro({ cita, comprobante, cobrar, verComprobante }: {
         <strong>{importe === null ? 'Tarifa pendiente' : moneda.format(importe)}</strong></div>
       {comprobante ? <button type="button" className="boton boton-secundario" onClick={() => verComprobante(comprobante.id)}>
         <Receipt size={18} aria-hidden />Ver comprobante
-      </button> : !cancelada && importe !== null ? <button type="button" className="boton boton-primario" onClick={cobrar}>
+      </button> : !bloqueada && importe !== null ? <button type="button" className="boton boton-primario" onClick={cobrar}>
         <CircleDollarSign size={18} aria-hidden />Registrar pago
-      </button> : <p className="text-sm text-muted">{cancelada ? 'La cita está cancelada.' : 'Falta configurar la tarifa de esta especialidad.'}</p>}
+      </button> : <p className="text-sm text-muted">{bloqueada ? 'Esta cita no admite pagos.' : 'Falta configurar la tarifa de esta especialidad.'}</p>}
     </div>
   </section>
 }
