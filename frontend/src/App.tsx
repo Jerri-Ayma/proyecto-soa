@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { CalendarDays, ChartColumn, ChevronRight, ClipboardPlus, ListTree, LogOut, Mail, Pill, Receipt, ShieldCheck, Stethoscope, TestTube, UsersRound } from 'lucide-react'
+import { Activity, CalendarDays, ChartColumn, ChevronRight, ClipboardPlus, ListTree, LogOut, Mail, Pill, Receipt, ShieldCheck, Stethoscope, TestTube, UsersRound } from 'lucide-react'
 import { api, nombreRol, type Paciente, type PortalApi, type Sesion } from './api'
 import { fechaCabecera } from './time'
 import { Marca } from './ui'
@@ -16,8 +16,9 @@ import Laboratorio from './Laboratorio'
 import { Encabezado } from './Encabezado'
 import EncuestaPaciente from './EncuestaPaciente'
 import ProcesosAtencion from './ProcesosAtencion'
+import Monitoreo from './Monitoreo'
 
-type Pagina = 'pacientes' | 'citas' | 'usuarios' | 'clinica' | 'farmacia' | 'caja' | 'correos' | 'reportes' | 'laboratorio' | 'procesos'
+type Pagina = 'pacientes' | 'citas' | 'usuarios' | 'clinica' | 'farmacia' | 'caja' | 'correos' | 'reportes' | 'laboratorio' | 'procesos' | 'monitoreo'
 type SesionActiva = Sesion & { usuario: string; vence: number }
 
 export default function App() {
@@ -66,6 +67,7 @@ function Portal({ sesion, api, salir }: { sesion: SesionActiva; api: PortalApi; 
     { id: 'usuarios', titulo: 'Usuarios', icono: ShieldCheck },
     { id: 'reportes', titulo: 'Reportes', icono: ChartColumn },
     { id: 'procesos', titulo: 'Procesos', icono: ListTree },
+    { id: 'monitoreo', titulo: 'Monitoreo', icono: Activity },
     { id: 'correos', titulo: 'Correo de prueba', icono: Mail },
   ] as const :
     medico ? [{ id: 'clinica', titulo: 'Atención médica', icono: Stethoscope }] as const :
@@ -108,6 +110,7 @@ function Portal({ sesion, api, salir }: { sesion: SesionActiva; api: PortalApi; 
         {pagina === 'usuarios' ? <Usuarios api={api} /> :
           pagina === 'reportes' ? <ReporteCitas api={api} /> :
           pagina === 'procesos' ? <ProcesosAtencion api={api} /> :
+          pagina === 'monitoreo' ? <Monitoreo api={api} /> :
           pagina === 'correos' ? <>
             <Encabezado titulo="Correo de prueba" descripcion="Buzón local para pacientes ficticios con dirección .test. Los mensajes se conservan en PostgreSQL." />
             <BandejaNotificaciones api={api} bandeja="correos" />

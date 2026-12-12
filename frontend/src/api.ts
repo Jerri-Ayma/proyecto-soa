@@ -48,6 +48,24 @@ export type SeguimientoRegistro = Omit<SeguimientoAtencion, 'codigoReserva' | 'r
 }
 export type MedicionAdmision = { muestras: number; promedioMs: number | null }
 export type IndicadoresAdmision = { registro: MedicionAdmision; agendamiento: MedicionAdmision }
+export type TraficoGateway = {
+  solicitudes: number; erroresCliente: number; erroresServidor: number; mediaMs: number | null; maxMs: number | null
+}
+export type MonitoreoGateway = {
+  fecha: string
+  ventanaSegundos: number
+  trafico: TraficoGateway
+  servicios: {
+    nombre: string
+    sonda: {
+      estado: 'DISPONIBLE' | 'DEGRADADO' | 'SIN_RESPUESTA' | 'PENDIENTE'
+      codigoHttp: number | null; latenciaMs: number | null; comprobadaEn: string | null
+    }
+    trafico: TraficoGateway
+  }[]
+  alerta: { activa: boolean; rechazos: number; umbral: number; ventanaSegundos: number }
+  rechazos: { fecha: string; servicio: string; codigoHttp: number }[]
+}
 export type Usuario = { id: number; usuario: string; rol: Rol; activo: boolean }
 export type DatosConsulta = { motivo: string; sintomas: string | null; diagnostico: string; observaciones: string | null }
 export type Consulta = DatosConsulta & {
@@ -150,6 +168,7 @@ export function api(token: string, onUnauthorized: () => void) {
     }
   }
   return {
+    monitoreo: (signal?: AbortSignal) => run<MonitoreoGateway>('/monitoreo', { signal }),
     buscarPaciente: (dni: string, signal?: AbortSignal) =>
       run<Paciente>('/pacientes/buscar?dni=' + encodeURIComponent(dni), { signal }),
     crearPaciente: (body: DatosPaciente) => run<Paciente>('/pacientes', { method: 'POST', body }),

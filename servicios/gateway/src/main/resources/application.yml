@@ -18,30 +18,39 @@ spring:
         webmvc:
           routes:
             - id: autenticacion
-              uri: ${AUTH_URL:http://127.0.0.1:8082}
+              uri: ${servicios.autenticacion}
               predicates:
                 - Path=/api/v1/auth/**,/api/v1/usuarios,/api/v1/usuarios/**
             - id: pacientes
-              uri: ${PACIENTES_URL:http://127.0.0.1:8080}
+              uri: ${servicios.pacientes}
               predicates:
                 - Path=/api/v1/pacientes,/api/v1/pacientes/**
             - id: citas
-              uri: ${CITAS_URL:http://127.0.0.1:8081}
+              uri: ${servicios.citas}
               predicates:
                 - Path=/api/v1/citas,/api/v1/citas/**,/api/v1/especialidades,/api/v1/reportes/citas,/api/v1/reportes/citas/desglose,/api/v1/reportes/admision,/api/v1/encuestas/satisfaccion,/api/v1/procesos/citas/*,/api/v1/procesos/pacientes/*
             - id: clinica
-              uri: ${CLINICA_URL:http://127.0.0.1:8083}
+              uri: ${servicios.clinica}
               predicates:
                 - Path=/api/v1/historias/**,/api/v1/laboratorio/**
             - id: farmacia
-              uri: ${FARMACIA_URL:http://127.0.0.1:8084}
+              uri: ${servicios.farmacia}
               predicates:
                 - Path=/api/v1/farmacia/**
             - id: caja
-              uri: ${CAJA_URL:http://127.0.0.1:8085}
+              uri: ${servicios.caja}
               predicates:
                 - Path=/api/v1/caja/**
             - id: notificaciones
-              uri: ${NOTIFICACIONES_URL:http://127.0.0.1:8086}
+              uri: ${servicios.notificaciones}
               predicates:
                 - Path=/api/v1/notificaciones/**
+
+servicios:
+  autenticacion: ${AUTH_URL:http://127.0.0.1:8082}
+  pacientes: ${PACIENTES_URL:http://127.0.0.1:8080}
+  citas: ${CITAS_URL:http://127.0.0.1:8081}
+  clinica: ${CLINICA_URL:http://127.0.0.1:8083}
+  farmacia: ${FARMACIA_URL:http://127.0.0.1:8084}
+  caja: ${CAJA_URL:http://127.0.0.1:8085}
+  notificaciones: ${NOTIFICACIONES_URL:http://127.0.0.1:8086}
