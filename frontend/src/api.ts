@@ -33,6 +33,15 @@ export type FilaReporteCitas = Omit<ResumenCitas, 'satisfaccion'> & {
   especialidadId: number; especialidad: string; modalidad: Modalidad
 }
 export type ReporteCitas = { resumen: ResumenCitas; desglose: FilaReporteCitas[] }
+export type EtapaProceso = {
+  clave: 'recepcion' | 'caja' | 'medico'
+  iniciadaEn: string | null; finalizadaEn: string | null; duracionMs: number | null
+}
+export type SeguimientoAtencion = {
+  instanciaId: string; codigoReserva: string; tareaActual: EtapaProceso['clave'] | null
+  resultado: 'ATENDIDA' | 'CANCELADA' | 'NO_ASISTIO' | null
+  etapas: EtapaProceso[]
+}
 export type Usuario = { id: number; usuario: string; rol: Rol; activo: boolean }
 export type DatosConsulta = { motivo: string; sintomas: string | null; diagnostico: string; observaciones: string | null }
 export type Consulta = DatosConsulta & {
@@ -144,6 +153,8 @@ export function api(token: string, onUnauthorized: () => void) {
     citasPaciente: (id: number, signal?: AbortSignal) => run<Cita[]>('/citas/paciente/' + id, { signal }),
     reporteCitas: (rango: { desde: string; hasta: string }, signal?: AbortSignal) =>
       run<ReporteCitas>('/reportes/citas/desglose?' + new URLSearchParams(rango), { signal }),
+    procesoAtencion: (citaId: string, signal?: AbortSignal) =>
+      run<SeguimientoAtencion>('/procesos/citas/' + encodeURIComponent(citaId), { signal }),
     disponibilidad: (especialidadId: number, fecha: string, signal?: AbortSignal) =>
       run<string[]>('/citas/disponibilidad?' + new URLSearchParams({ especialidadId: String(especialidadId), fecha }), { signal }),
     reservar: (pacienteId: number, turno: Turno) =>

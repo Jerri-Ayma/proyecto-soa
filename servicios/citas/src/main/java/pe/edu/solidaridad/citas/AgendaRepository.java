@@ -4,6 +4,7 @@ import java.sql.Types;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -64,10 +65,10 @@ class AgendaRepository {
                 .query(Boolean.class).single();
     }
 
-    Optional<Cita> reservar(long pacienteId, Turno turno) {
+    Optional<Cita> reservar(long pacienteId, Turno turno, OffsetDateTime iniciada) {
         return jdbc.sql("""
-                INSERT INTO citas.reservas (paciente_id, especialidad_id, inicio, modalidad)
-                SELECT p.id, :especialidadId, :inicio, :modalidad
+                INSERT INTO citas.reservas (paciente_id, especialidad_id, inicio, modalidad, recepcion_iniciada_en)
+                SELECT p.id, :especialidadId, :inicio, :modalidad, :iniciada
                 FROM public.pacientes p
                 WHERE p.id = :pacienteId AND p.activo
                 FOR SHARE OF p
@@ -78,6 +79,7 @@ class AgendaRepository {
                 .param("especialidadId", turno.especialidadId())
                 .param("inicio", turno.fecha().atTime(turno.hora()))
                 .param("modalidad", Objects.toString(turno.modalidad(), "PRESENCIAL"))
+                .param("iniciada", iniciada)
                 .query(Cita.class).optional();
     }
 

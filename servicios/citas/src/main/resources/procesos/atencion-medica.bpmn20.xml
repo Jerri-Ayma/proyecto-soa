@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
+             xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+             targetNamespace="urn:solidaridad:procesos">
+    <process id="atencionMedica" name="Atención médica" isExecutable="true">
+        <startEvent id="inicio"/>
+        <userTask id="recepcion" name="Reservar cita"/>
+        <userTask id="caja" name="Registrar pago"/>
+        <exclusiveGateway id="decisionCaja" default="cerrarDesdeCaja"/>
+        <userTask id="medico" name="Registrar consulta"/>
+        <endEvent id="fin"/>
+
+        <sequenceFlow id="iniciarRecepcion" sourceRef="inicio" targetRef="recepcion"/>
+        <sequenceFlow id="irACaja" sourceRef="recepcion" targetRef="caja"/>
+        <sequenceFlow id="resolverCaja" sourceRef="caja" targetRef="decisionCaja"/>
+        <sequenceFlow id="irAMedico" sourceRef="decisionCaja" targetRef="medico">
+            <conditionExpression xsi:type="tFormalExpression">${pagoConfirmado}</conditionExpression>
+        </sequenceFlow>
+        <sequenceFlow id="cerrarDesdeCaja" sourceRef="decisionCaja" targetRef="fin"/>
+        <sequenceFlow id="cerrarDesdeClinica" sourceRef="medico" targetRef="fin"/>
+    </process>
+</definitions>

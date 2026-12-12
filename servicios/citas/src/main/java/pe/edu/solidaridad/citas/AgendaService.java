@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.OffsetDateTime;
 import java.util.List;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
@@ -35,10 +36,11 @@ class AgendaService {
     }
 
     Cita reservar(NuevaCita solicitud) {
+        OffsetDateTime iniciada = OffsetDateTime.now(reloj);
         pacientes.verificarExistencia(solicitud.pacienteId());
         verificarTurno(solicitud.turno(), LocalDateTime.now(reloj));
         try {
-            return agenda.reservar(solicitud.pacienteId(), solicitud.turno())
+            return agenda.reservar(solicitud.pacienteId(), solicitud.turno(), iniciada)
                     .orElseThrow(() -> new ResponseStatusException(
                             HttpStatus.CONFLICT, "La ficha del paciente está inactiva o fue eliminada."));
         } catch (DuplicateKeyException error) {

@@ -351,7 +351,7 @@
   .lateral > .marca { padding: 0; }
   .lateral .marca-icono { width: 36px; height: 36px; border-radius: 10px; }
   .lateral .marca-nombre { font-size: 1.15rem; }
-  .lateral-nav { grid-column: 1 / -1; grid-row: 2; display: flex; margin-top: 0; }
+  .lateral-nav { grid-column: 1 / -1; grid-row: 2; display: flex; flex-wrap: wrap; margin-top: 0; }
   .nav-boton { min-height: 39px; }
   .nav-flecha { display: none; }
   .usuario { grid-column: 2; grid-row: 1; margin-top: 0; padding-top: 0; border: 0; }
