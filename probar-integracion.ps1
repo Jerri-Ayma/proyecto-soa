@@ -51,7 +51,10 @@ function Invoke-Prueba {
         if (-not $Silencio) { Write-Host "$Metodo $Ruta -> $codigo" }
         $texto = $respuesta.Content.ReadAsStringAsync().GetAwaiter().GetResult()
         $datos = if ($codigo -lt 300 -and $texto) { ConvertFrom-Json @opcionesJson -InputObject $texto }
-        [pscustomobject]@{ Codigo = $codigo; Datos = $datos; Ms = $reloj.Elapsed.TotalMilliseconds }
+        [pscustomobject]@{
+            Codigo = $codigo; Datos = $datos; Ms = $reloj.Elapsed.TotalMilliseconds
+            NoStore = ($null -ne $respuesta.Headers.CacheControl -and $respuesta.Headers.CacheControl.NoStore)
+        }
     } finally {
         if ($respuesta) { $respuesta.Dispose() }
         $peticion.Dispose()
@@ -90,9 +93,10 @@ function Buscar-Turno([string]$Token) {
 function Esperar-Mensaje([string]$Ruta, [string]$Token, [string]$Asunto, [string]$Destinatario) {
     for ($intento = 0; $intento -lt 16; $intento++) {
         $bandeja = (Invoke-Prueba GET $Ruta 200 -Token $Token -Silencio).Datos
-        if ($bandeja | Where-Object { $_.asunto -eq $Asunto -and $_.destinatario -eq $Destinatario }) {
+        $mensaje = $bandeja | Where-Object { $_.asunto -eq $Asunto -and $_.destinatario -eq $Destinatario } | Select-Object -First 1
+        if ($mensaje) {
             Write-Host "Aviso encontrado: $Asunto"
-            return
+            return $mensaje
         }
         Start-Sleep -Milliseconds 500
     }
@@ -184,15 +188,32 @@ try {
 
     $consulta = (Invoke-Prueba POST "$historia/consultas" 201 -Token $sesiones.MEDICO -Cuerpo $consultaDatos).Datos
     $agenda = "/citas/paciente/$($paciente.id)"
+    $detalleConsulta = "$historia/consultas/$($consulta.id)"
     $atendida = (Invoke-Prueba GET $agenda 200 -Token $recepcion).Datos | Where-Object id -eq $cita.id
     Confirmar ($consulta.citaId -eq $cita.id -and $atendida.estado -eq 'ATENDIDA' -and $atendida.pagoRegistrado) 'La cita debe figurar atendida y pagada.'
+    $detalle = Invoke-Prueba GET $detalleConsulta 200 -Token $sesiones.MEDICO
+    Confirmar ($detalle.NoStore -and $detalle.Datos.id -eq $consulta.id) 'El detalle clinico no coincide o permite almacenarse en cache.'
+    Invoke-Prueba GET ($detalleConsulta + '0000') 404 -Token $sesiones.MEDICO | Out-Null
+    Invoke-Prueba PATCH "/citas/$($cita.id)/inasistencia" 409 -Token $recepcion | Out-Null
     $receta = (Invoke-Prueba POST "$historia/consultas/$($consulta.id)/receta" 201 -Token $sesiones.MEDICO -Cuerpo @{
         medicamentos = @(@{ nombre = "Producto ficticio $sufijo"; dosis = 'Ejemplo'; frecuencia = 'Ejemplo'; duracion = 'Ejemplo' })
     }).Datos
     Write-Host "Receta de prueba: $($receta.codigo)"
-    Esperar-Mensaje '/notificaciones/correos' $sesiones.ADMIN ('Confirmaci' + [char]0x00F3 + 'n de registro') $ficha.correo
-    Esperar-Mensaje '/notificaciones/correos' $sesiones.ADMIN "Receta digital $($receta.codigo)" $ficha.correo
-    Esperar-Mensaje '/notificaciones/farmacia' $sesiones.FARMACIA "$($receta.codigo) emitida" 'Farmacia'
+    Esperar-Mensaje '/notificaciones/correos' $sesiones.ADMIN ('Confirmaci' + [char]0x00F3 + 'n de registro') $ficha.correo | Out-Null
+    Esperar-Mensaje '/notificaciones/correos' $sesiones.ADMIN "Receta digital $($receta.codigo)" $ficha.correo | Out-Null
+    Esperar-Mensaje '/notificaciones/farmacia' $sesiones.FARMACIA "$($receta.codigo) emitida" 'Farmacia' | Out-Null
+    Invoke-Prueba GET "$detalleConsulta/receta" 200 -Token $sesiones.MEDICO | Out-Null
+    Invoke-Prueba GET "$detalleConsulta/examenes" 200 -Token $sesiones.MEDICO | Out-Null
+
+    $invitacion = Esperar-Mensaje '/notificaciones/correos' $sesiones.ADMIN ('Encuesta de atenci' + [char]0x00F3 + "n $($cita.codigoReserva)") $ficha.correo
+    Confirmar (-not [string]::IsNullOrWhiteSpace($invitacion.tokenEncuesta)) 'El correo de la encuesta no tiene enlace.'
+    $reporte = "/reportes/citas?desde=$($turno.fecha)&hasta=$($turno.fecha)"
+    $previo = (Invoke-Prueba GET $reporte 200 -Token $sesiones.ADMIN).Datos.satisfaccion.respuestas
+    $encuesta = @{ token = $invitacion.tokenEncuesta; calificacion = 4 }
+    Invoke-Prueba POST '/encuestas/satisfaccion' 204 -Cuerpo $encuesta | Out-Null
+    Invoke-Prueba POST '/encuestas/satisfaccion' 410 -Cuerpo $encuesta | Out-Null
+    $posterior = (Invoke-Prueba GET $reporte 200 -Token $sesiones.ADMIN).Datos.satisfaccion.respuestas
+    Confirmar ($posterior -eq ($previo + 1)) 'El reporte debe contar exactamente una respuesta adicional.'
 
     $rutaFarmacia = "/farmacia/recetas/$($receta.id)"
     $pendiente = (Invoke-Prueba GET $rutaFarmacia 200 -Token $sesiones.FARMACIA).Datos
@@ -220,6 +241,7 @@ try {
         @{ Ruta = $busqueda; Permitidos = @('RECEPCION', 'MEDICO') }
         @{ Ruta = $agenda; Permitidos = @('RECEPCION', 'MEDICO') }
         @{ Ruta = $historia; Permitidos = @('MEDICO') }
+        @{ Ruta = $detalleConsulta; Permitidos = @('MEDICO') }
         @{ Ruta = $rutaCaja; Permitidos = @('CAJA') }
         @{ Ruta = $rutaFarmacia; Permitidos = @('FARMACIA') }
         @{ Ruta = '/notificaciones/farmacia'; Permitidos = @('FARMACIA') }

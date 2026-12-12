@@ -1,0 +1,123 @@
+openapi: 3.1.0
+info:
+  title: Policlínico Solidaridad - Indicadores operativos de citas
+  version: 1.0.0
+servers:
+  - url: http://127.0.0.1:8090/api/v1
+security:
+  - BearerAuth: []
+paths:
+  /citas/{id}/inasistencia:
+    patch:
+      operationId: registrarInasistencia
+      summary: Marcar una cita como No asistió
+      description: Requiere Recepción. Aplica a una cita programada cuyo turno de 30 minutos ya terminó.
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: integer, format: int64, minimum: 1 } }
+      responses:
+        '204': { description: Inasistencia registrada o previamente confirmada. }
+        '401': { description: Sesión ausente o inválida. }
+        '403': { description: Se requiere rol Recepción. }
+        '404': { description: Cita inexistente. }
+        '409': { description: El estado o la hora de la cita no permiten marcar inasistencia. }
+  /encuestas/satisfaccion:
+    post:
+      operationId: responderEncuesta
+      summary: Responder una encuesta de atención de un solo uso
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token, calificacion]
+              properties:
+                token: { type: string, format: uuid }
+                calificacion: { type: integer, minimum: 1, maximum: 5 }
+      responses:
+        '204': { description: Respuesta registrada. }
+        '400': { description: Formato del token o calificación inválidos. }
+        '410': { description: Enlace vencido, usado o inexistente. }
+  /reportes/citas:
+    parameters:
+      - $ref: '#/components/parameters/Desde'
+      - $ref: '#/components/parameters/Hasta'
+    get:
+      operationId: resumirCitas
+      summary: Resumen de estados e indicadores del período
+      responses:
+        '200':
+          description: Resumen según la fecha del turno en Lima, con ambos extremos incluidos.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Resumen' }
+        '400': { description: Rango inválido. }
+        '401': { description: Sesión ausente o inválida. }
+        '403': { description: Se requiere rol Administración. }
+  /reportes/citas/desglose:
+    parameters:
+      - $ref: '#/components/parameters/Desde'
+      - $ref: '#/components/parameters/Hasta'
+    get:
+      operationId: desglosarCitas
+      summary: Resumen y desglose por especialidad y modalidad
+      responses:
+        '200':
+          description: Resumen general y filas desglosadas.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [resumen, desglose]
+                properties:
+                  resumen: { $ref: '#/components/schemas/Resumen' }
+                  desglose:
+                    type: array
+                    items:
+                      allOf:
+                        - $ref: '#/components/schemas/Conteos'
+                        - type: object
+                          required: [especialidadId, especialidad, modalidad]
+                          properties:
+                            especialidadId: { type: integer, format: int64 }
+                            especialidad: { type: string }
+                            modalidad: { type: string, enum: [PRESENCIAL, TELECONSULTA] }
+        '400': { description: Rango inválido. }
+        '401': { description: Sesión ausente o inválida. }
+        '403': { description: Se requiere rol Administración. }
+components:
+  securitySchemes:
+    BearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+  parameters:
+    Desde: { in: query, name: desde, required: true, schema: { type: string, format: date } }
+    Hasta: { in: query, name: hasta, required: true, schema: { type: string, format: date } }
+  schemas:
+    Conteos:
+      type: object
+      required: [programadas, atendidas, canceladas, inasistencias, indicadores]
+      properties:
+        programadas: { type: integer, minimum: 0 }
+        atendidas: { type: integer, minimum: 0 }
+        canceladas: { type: integer, minimum: 0 }
+        inasistencias: { type: integer, minimum: 0 }
+        indicadores:
+          type: object
+          required: [tasaCancelacion, tasaInasistencia, diasHastaAtencion, citasConTiempo]
+          properties:
+            tasaCancelacion: { type: [number, 'null'], minimum: 0, maximum: 100 }
+            tasaInasistencia: { type: [number, 'null'], minimum: 0, maximum: 100 }
+            diasHastaAtencion: { type: [number, 'null'] }
+            citasConTiempo: { type: integer, minimum: 0 }
+    Resumen:
+      allOf:
+        - $ref: '#/components/schemas/Conteos'
+        - type: object
+          required: [satisfaccion]
+          properties:
+            satisfaccion:
+              type: object
+              required: [promedio, respuestas]
+              properties:
+                promedio: { type: [number, 'null'], minimum: 1, maximum: 5 }
+                respuestas: { type: integer, minimum: 0 }

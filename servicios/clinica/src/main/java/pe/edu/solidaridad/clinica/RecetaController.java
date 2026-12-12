@@ -36,8 +36,8 @@ class RecetaController {
 
     @GetMapping
     ResponseEntity<Resultado> consultar(@PathVariable("pacienteId") @Positive long pacienteId,
-            @PathVariable("consultaId") @Positive long consultaId) {
-        var resultado = new Resultado(recetas.consultar(pacienteId, consultaId).orElse(null));
+            @PathVariable("consultaId") @Positive long consultaId, @AuthenticationPrincipal Jwt jwt) {
+        var resultado = new Resultado(recetas.consultar(pacienteId, consultaId, jwt.getSubject()).orElse(null));
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(resultado);
     }
 

@@ -8,7 +8,7 @@ La fase 4 del documento (página 45) comienza con pruebas de funcionamiento, ren
 2. En IntelliJ, deja en ejecución Pacientes (8080), Citas (8081), Autenticación (8082), Clínica (8083), Farmacia (8084), Caja (8085), Notificaciones (8086) y Gateway (8090). Si acabas de actualizar desde el paso 10, inicia Citas antes de Caja.
 3. Ten a mano tu cuenta administradora del portal. El script pide la contraseña en un campo oculto.
 
-El script crea un paciente ficticio con correo `.test`, una cita, un comprobante de demostración, una consulta, una receta y un producto de inventario exclusivo de la ejecución. También crea cuatro cuentas `p11.…` con claves aleatorias y las desactiva al terminar, incluso si falla una comprobación. Los registros de prueba quedan visibles para que puedas revisarlos. Cada ejecución completa ocupa un turno de Medicina General.
+El script crea un paciente ficticio con correo `.test`, una cita, un comprobante de demostración, una consulta, una receta y un producto de inventario exclusivo de la ejecución. También crea cuatro cuentas `p11.…` con claves aleatorias y las desactiva al terminar, incluso si falla una comprobación. Los registros de prueba quedan visibles para que puedas revisarlos. Cada ejecución completa ocupa un turno de Medicina General. También comprueba el acceso autorizado a la consulta, la inasistencia rechazada en una cita atendida y el efecto de una encuesta de un solo uso en el reporte.
 
 ## Ejecutar desde PowerShell
 

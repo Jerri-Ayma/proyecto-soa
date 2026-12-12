@@ -12,15 +12,20 @@ class RecetaService {
 
     private final HistoriaService historias;
     private final RecetaRepository recetas;
+    private final AuditoriaClinica auditoria;
 
-    RecetaService(HistoriaService historias, RecetaRepository recetas) {
+    RecetaService(HistoriaService historias, RecetaRepository recetas, AuditoriaClinica auditoria) {
         this.historias = historias;
         this.recetas = recetas;
+        this.auditoria = auditoria;
     }
 
-    Optional<Receta> consultar(long pacienteId, long consultaId) {
+    @Transactional
+    public Optional<Receta> consultar(long pacienteId, long consultaId, String usuario) {
         historias.consulta(pacienteId, consultaId);
-        return recetas.porConsulta(consultaId);
+        var receta = recetas.porConsulta(consultaId);
+        auditoria.registrar(pacienteId, consultaId, AuditoriaClinica.Accion.RECETA, usuario);
+        return receta;
     }
 
     @Transactional

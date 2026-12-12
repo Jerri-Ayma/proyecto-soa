@@ -1,0 +1,188 @@
+openapi: 3.1.0
+info:
+  title: Policlínico Solidaridad - Consultas e historia clínica
+  version: 1.0.0
+servers:
+  - url: http://127.0.0.1:8090/api/v1
+security:
+  - BearerAuth: []
+paths:
+  /historias/consultas/buscar:
+    get:
+      operationId: buscarConsultas
+      summary: Buscar consultas registradas
+      description: Requiere rol Médico y al menos un filtro. La fecha es la de registro de la consulta en Lima.
+      parameters:
+        - { in: query, name: dni, schema: { type: string, pattern: '^[0-9]{8}$' } }
+        - { in: query, name: nombre, schema: { type: string, maxLength: 201 } }
+        - { in: query, name: fecha, schema: { type: string, format: date } }
+        - { in: query, name: pagina, schema: { type: integer, minimum: 1, default: 1 } }
+      responses:
+        '200':
+          description: Página de hasta 20 resultados, con las consultas más recientes primero.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [pagina, haySiguiente, resultados]
+                properties:
+                  pagina: { type: integer }
+                  haySiguiente: { type: boolean }
+                  resultados:
+                    type: array
+                    maxItems: 20
+                    items:
+                      type: object
+                      required: [consultaId, pacienteId, citaId, dni, nombres, apellidos, registradaEn]
+                      properties:
+                        consultaId: { $ref: '#/components/schemas/Id' }
+                        pacienteId: { $ref: '#/components/schemas/Id' }
+                        citaId: { $ref: '#/components/schemas/Id' }
+                        dni: { type: string }
+                        nombres: { type: string }
+                        apellidos: { type: string }
+                        registradaEn: { type: string, format: date-time }
+        '400': { description: Filtros inválidos o vacíos. }
+        '401': { description: Sesión ausente o inválida. }
+        '403': { description: Se requiere rol Médico. }
+  /historias/paciente/{pacienteId}:
+    parameters:
+      - $ref: '#/components/parameters/PacienteId'
+    get:
+      operationId: consultarHistoria
+      summary: Abrir la historia clínica del paciente
+      description: Registra un acceso HISTORIA para el médico autenticado.
+      responses:
+        '200':
+          description: Historia clínica, incluso si todavía está vacía.
+          headers:
+            Cache-Control: { schema: { type: string, const: no-store } }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [pacienteId, consultas]
+                properties:
+                  pacienteId: { $ref: '#/components/schemas/Id' }
+                  consultas: { type: array, items: { $ref: '#/components/schemas/Consulta' } }
+        '401': { description: Sesión ausente o inválida. }
+        '403': { description: Se requiere rol Médico. }
+        '404': { description: Paciente inexistente. }
+  /historias/paciente/{pacienteId}/consultas/{consultaId}:
+    parameters:
+      - $ref: '#/components/parameters/PacienteId'
+      - $ref: '#/components/parameters/ConsultaId'
+    get:
+      operationId: consultarDetalle
+      summary: Abrir el detalle de una consulta
+      description: Registra un acceso CONSULTA para el médico autenticado.
+      responses:
+        '200':
+          description: Detalle de la consulta.
+          headers:
+            Cache-Control: { schema: { type: string, const: no-store } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Consulta' }
+        '401': { description: Sesión ausente o inválida. }
+        '403': { description: Se requiere rol Médico. }
+        '404': { description: La consulta no existe para este paciente. }
+  /historias/paciente/{pacienteId}/consultas/{consultaId}/receta:
+    parameters:
+      - $ref: '#/components/parameters/PacienteId'
+      - $ref: '#/components/parameters/ConsultaId'
+    get:
+      operationId: consultarRecetaClinica
+      summary: Consultar la receta de una atención
+      description: Registra un acceso RECETA para el médico autenticado.
+      responses:
+        '200':
+          description: Receta asociada o valor nulo si todavía no se emitió.
+          headers:
+            Cache-Control: { schema: { type: string, const: no-store } }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [receta]
+                properties:
+                  receta:
+                    oneOf:
+                      - $ref: '#/components/schemas/Receta'
+                      - { type: 'null' }
+        '401': { description: Sesión ausente o inválida. }
+        '403': { description: Se requiere rol Médico. }
+        '404': { description: La consulta no existe para este paciente. }
+  /historias/paciente/{pacienteId}/consultas/{consultaId}/examenes:
+    parameters:
+      - $ref: '#/components/parameters/PacienteId'
+      - $ref: '#/components/parameters/ConsultaId'
+    get:
+      operationId: consultarExamenesClinicos
+      summary: Consultar solicitudes y resultados de una atención
+      description: Registra un acceso EXAMENES para el médico autenticado.
+      responses:
+        '200':
+          description: Solicitudes de examen con el resultado si ya se registró.
+          headers:
+            Cache-Control: { schema: { type: string, const: no-store } }
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Examen' } }
+        '401': { description: Sesión ausente o inválida. }
+        '403': { description: Se requiere rol Médico. }
+        '404': { description: La consulta no existe para este paciente. }
+components:
+  securitySchemes:
+    BearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+  parameters:
+    PacienteId:
+      { in: path, name: pacienteId, required: true, schema: { $ref: '#/components/schemas/Id' } }
+    ConsultaId:
+      { in: path, name: consultaId, required: true, schema: { $ref: '#/components/schemas/Id' } }
+  schemas:
+    Id: { type: integer, format: int64, minimum: 1 }
+    Consulta:
+      type: object
+      required: [id, pacienteId, citaId, medico, registradaEn, motivo, diagnostico, modalidad]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        pacienteId: { $ref: '#/components/schemas/Id' }
+        citaId: { $ref: '#/components/schemas/Id' }
+        medico: { type: string }
+        registradaEn: { type: string, format: date-time }
+        motivo: { type: string }
+        diagnostico: { type: string }
+        sintomas: { type: [string, 'null'] }
+        observaciones: { type: [string, 'null'] }
+        modalidad: { type: string, enum: [PRESENCIAL, TELECONSULTA] }
+    Receta:
+      type: object
+      required: [id, codigo, consultaId, medico, emitidaEn, medicamentos]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        codigo: { type: string }
+        consultaId: { $ref: '#/components/schemas/Id' }
+        medico: { type: string }
+        emitidaEn: { type: string, format: date-time }
+        medicamentos:
+          type: array
+          items:
+            type: object
+            required: [nombre, dosis, frecuencia, duracion]
+            properties:
+              nombre: { type: string }
+              dosis: { type: string }
+              frecuencia: { type: string }
+              duracion: { type: string }
+    Examen:
+      type: object
+      required: [id, nombre, solicitadoPor, solicitadoEn]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        nombre: { type: string }
+        solicitadoPor: { type: string }
+        solicitadoEn: { type: string, format: date-time }
+        resultado: { type: [string, 'null'] }
+        registradoPor: { type: [string, 'null'] }
+        registradoEn: { type: [string, 'null'], format: date-time }

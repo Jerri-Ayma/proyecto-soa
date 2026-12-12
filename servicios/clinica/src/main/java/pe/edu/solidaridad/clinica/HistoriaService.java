@@ -11,11 +11,12 @@ import org.springframework.web.server.ResponseStatusException;
 class HistoriaService {
     private static final int RESULTADOS_POR_PAGINA = 20;
 
-
     private final HistoriaRepository historias;
+    private final AuditoriaClinica auditoria;
 
-    HistoriaService(HistoriaRepository historias) {
+    HistoriaService(HistoriaRepository historias, AuditoriaClinica auditoria) {
         this.historias = historias;
+        this.auditoria = auditoria;
     }
 
     BusquedaConsultas buscar(String dni, String nombre, LocalDate fecha, int pagina) {
@@ -38,11 +39,21 @@ class HistoriaService {
                 haySiguiente ? resultados.subList(0, RESULTADOS_POR_PAGINA) : resultados);
     }
 
-    List<Consulta> historia(long pacienteId) {
+    @Transactional
+    public List<Consulta> historia(long pacienteId, String usuario) {
         if (!historias.pacienteExiste(pacienteId)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Paciente no encontrado.");
         }
-        return historias.historia(pacienteId);
+        List<Consulta> consultas = historias.historia(pacienteId);
+        auditoria.registrar(pacienteId, null, AuditoriaClinica.Accion.HISTORIA, usuario);
+        return consultas;
+    }
+
+    @Transactional
+    public Consulta detalle(long pacienteId, long consultaId, String usuario) {
+        Consulta consulta = consulta(pacienteId, consultaId);
+        auditoria.registrar(pacienteId, consultaId, AuditoriaClinica.Accion.CONSULTA, usuario);
+        return consulta;
     }
 
     Consulta consulta(long pacienteId, long consultaId) {

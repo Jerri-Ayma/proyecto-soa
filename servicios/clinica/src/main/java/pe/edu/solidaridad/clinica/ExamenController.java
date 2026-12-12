@@ -34,8 +34,9 @@ class ExamenController {
 
     @GetMapping(EXAMENES_CONSULTA)
     ResponseEntity<List<Examen>> porConsulta(@PathVariable("pacienteId") @Positive long pacienteId,
-            @PathVariable("consultaId") @Positive long consultaId) {
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(examenes.porConsulta(pacienteId, consultaId));
+            @PathVariable("consultaId") @Positive long consultaId, @AuthenticationPrincipal Jwt jwt) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .body(examenes.porConsulta(pacienteId, consultaId, jwt.getSubject()));
     }
 
     @PostMapping(EXAMENES_CONSULTA)

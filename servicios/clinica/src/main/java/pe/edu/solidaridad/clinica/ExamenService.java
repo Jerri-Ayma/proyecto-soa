@@ -3,6 +3,7 @@ package pe.edu.solidaridad.clinica;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 @Service
@@ -10,15 +11,20 @@ class ExamenService {
 
     private final HistoriaService historias;
     private final ExamenRepository examenes;
+    private final AuditoriaClinica auditoria;
 
-    ExamenService(HistoriaService historias, ExamenRepository examenes) {
+    ExamenService(HistoriaService historias, ExamenRepository examenes, AuditoriaClinica auditoria) {
         this.historias = historias;
         this.examenes = examenes;
+        this.auditoria = auditoria;
     }
 
-    List<Examen> porConsulta(long pacienteId, long consultaId) {
+    @Transactional
+    public List<Examen> porConsulta(long pacienteId, long consultaId, String usuario) {
         historias.consulta(pacienteId, consultaId);
-        return examenes.porConsulta(consultaId);
+        List<Examen> resultados = examenes.porConsulta(consultaId);
+        auditoria.registrar(pacienteId, consultaId, AuditoriaClinica.Accion.EXAMENES, usuario);
+        return resultados;
     }
 
     Examen solicitar(long pacienteId, long consultaId, String nombre, String medico) {

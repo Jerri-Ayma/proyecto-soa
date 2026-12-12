@@ -43,15 +43,17 @@ class HistoriaController {
     }
 
     @GetMapping("/paciente/{pacienteId}")
-    ResponseEntity<Historia> historia(@PathVariable("pacienteId") @Positive long pacienteId) {
+    ResponseEntity<Historia> historia(@PathVariable("pacienteId") @Positive long pacienteId,
+            @AuthenticationPrincipal Jwt jwt) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
-                .body(new Historia(pacienteId, historias.historia(pacienteId)));
+                .body(new Historia(pacienteId, historias.historia(pacienteId, jwt.getSubject())));
     }
 
     @GetMapping("/paciente/{pacienteId}/consultas/{consultaId}")
     ResponseEntity<Consulta> consulta(@PathVariable("pacienteId") @Positive long pacienteId,
-            @PathVariable("consultaId") @Positive long consultaId) {
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(historias.consulta(pacienteId, consultaId));
+            @PathVariable("consultaId") @Positive long consultaId, @AuthenticationPrincipal Jwt jwt) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .body(historias.detalle(pacienteId, consultaId, jwt.getSubject()));
     }
 
     @PostMapping("/paciente/{pacienteId}/consultas")
