@@ -22,7 +22,7 @@ export default function Citas({ api, paciente, abrirReserva, volver }: {
   const [consulta, setConsulta] = useState({ cargando: true, error: '' })
   const [version, actualizar] = useState(0)
   const [filtro, setFiltro] = useState<Filtro>('Todas')
-  const [edicion, setEdicion] = useState<Cita | 'nueva' | null>(abrirReserva ? 'nueva' : null)
+  const [edicion, setEdicion] = useState<Cita | 'nueva' | null>(abrirReserva && paciente.activo ? 'nueva' : null)
   const [cancelacion, setCancelacion] = useState<Cita | null>(null)
   const [noticia, setNoticia] = useState('')
 
@@ -46,12 +46,13 @@ export default function Citas({ api, paciente, abrirReserva, volver }: {
 
   return <>
     <Encabezado titulo="Citas" descripcion="Reserva y gestiona los turnos del paciente seleccionado."
-      accion={<button type="button" className="boton boton-primario" onClick={() => setEdicion('nueva')} disabled={!especialidades.length}>
+      accion={paciente.activo ? <button type="button" className="boton boton-primario" onClick={() => setEdicion('nueva')} disabled={!especialidades.length}>
         <CalendarPlus size={18} aria-hidden />Reservar cita
-      </button>} />
+      </button> : undefined} />
     <section className="tarjeta paciente-banda" aria-label="Paciente seleccionado">
       <span className="ficha-avatar"><UserRound size={21} aria-hidden /></span>
       <div><strong>{paciente.nombres} {paciente.apellidos}</strong><span>DNI {paciente.dni}</span></div>
+      {!paciente.activo && <span className="estado estado-cancelado">Ficha inactiva</span>}
       <button type="button" className="boton boton-secundario ml-auto" onClick={volver}>Cambiar paciente</button>
     </section>
     {noticia && <div className="mb-5"><Aviso exito>{noticia}</Aviso></div>}
@@ -89,7 +90,7 @@ export default function Citas({ api, paciente, abrirReserva, volver }: {
       </div> : <div className="vacio">
         <span className="vacio-icono"><CalendarDays size={28} strokeWidth={1.6} aria-hidden /></span>
         <h3>{filtro === 'Todas' ? 'El paciente todavía no tiene citas' : 'No hay citas ' + filtro.toLowerCase()}</h3>
-        {filtro === 'Todas' && <p>Usa «Reservar cita» para elegir el primer turno.</p>}
+        {filtro === 'Todas' && paciente.activo && <p>Usa «Reservar cita» para elegir el primer turno.</p>}
       </div>}
     </section>
     {edicion && especialidades.length > 0 && <EditorCita api={api} paciente={paciente} catalogo={especialidades}

@@ -51,22 +51,62 @@ paths:
         '404':
           description: Paciente no encontrado
   /pacientes/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
     get:
       summary: Buscar un paciente por identificador
       operationId: buscarPacientePorId
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: integer
-            format: int64
-            minimum: 1
       responses:
         '200':
           $ref: '#/components/responses/PacienteEncontrado'
         '400':
           description: El identificador debe ser un entero positivo
+        '404':
+          description: Paciente no encontrado
+    put:
+      summary: Actualizar la ficha del paciente
+      description: Operación de Recepción. Registra al usuario que realiza la edición.
+      operationId: editarPaciente
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NuevoPaciente'
+      responses:
+        '200':
+          description: Ficha actualizada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Paciente'
+        '400':
+          description: Los datos de entrada no son válidos
+        '403':
+          description: Se requiere el rol Recepción
+        '404':
+          description: Paciente no encontrado
+        '409':
+          description: El DNI ya está registrado
+    delete:
+      summary: Dar de baja la ficha del paciente
+      description: Operación de Recepción. Elimina la ficha sin citas ni consultas o la desactiva si conserva esos vínculos.
+      operationId: darDeBajaPaciente
+      responses:
+        '200':
+          description: Baja resuelta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BajaPaciente'
+        '403':
+          description: Se requiere el rol Recepción
         '404':
           description: Paciente no encontrado
 components:
@@ -75,7 +115,7 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
-      description: Token de acceso de un usuario de recepción.
+      description: Token de acceso. Médico puede consultar fichas. Las modificaciones requieren Recepción.
   responses:
     PacienteEncontrado:
       description: Paciente encontrado
@@ -116,9 +156,23 @@ components:
       allOf:
         - $ref: '#/components/schemas/NuevoPaciente'
         - type: object
-          required: [id]
+          required: [id, activo]
           properties:
             id:
               type: integer
               format: int64
               minimum: 1
+            activo:
+              type: boolean
+    BajaPaciente:
+      type: object
+      required: [accion, paciente]
+      properties:
+        accion:
+          type: string
+          enum: [ELIMINADO, DESACTIVADO]
+        paciente:
+          description: Ficha inactiva si se desactivó o valor nulo si se eliminó.
+          oneOf:
+            - $ref: '#/components/schemas/Paciente'
+            - type: 'null'

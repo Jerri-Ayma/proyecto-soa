@@ -7,6 +7,7 @@ public record PacienteRespuesta(
         String apellidos,
         String telefono,
         String correo,
-        String direccion
+        String direccion,
+        boolean activo
 ) {
 }

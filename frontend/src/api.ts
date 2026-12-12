@@ -6,9 +6,10 @@ export const nombreRol: Record<Rol, string> = {
 export type Sesion = { accessToken: string; expiresIn: number; rol: Rol }
 export type Paciente = {
   id: number; dni: string; nombres: string; apellidos: string
-  telefono: string | null; correo: string | null; direccion: string | null
+  telefono: string | null; correo: string | null; direccion: string | null; activo: boolean
 }
-export type DatosPaciente = Omit<Paciente, 'id'>
+export type DatosPaciente = Omit<Paciente, 'id' | 'activo'>
+export type BajaPaciente = { accion: 'ELIMINADO'; paciente: null } | { accion: 'DESACTIVADO'; paciente: Paciente }
 export type Especialidad = { id: number; nombre: string }
 export const nombreModalidad = { PRESENCIAL: 'Presencial', TELECONSULTA: 'Teleconsulta' } as const
 export type Modalidad = keyof typeof nombreModalidad
@@ -116,6 +117,8 @@ export function api(token: string, onUnauthorized: () => void) {
     buscarPaciente: (dni: string, signal?: AbortSignal) =>
       run<Paciente>('/pacientes/buscar?dni=' + encodeURIComponent(dni), { signal }),
     crearPaciente: (body: DatosPaciente) => run<Paciente>('/pacientes', { method: 'POST', body }),
+    editarPaciente: (id: number, body: DatosPaciente) => run<Paciente>('/pacientes/' + id, { method: 'PUT', body }),
+    darDeBajaPaciente: (id: number) => run<BajaPaciente>('/pacientes/' + id, { method: 'DELETE' }),
     especialidades: (signal?: AbortSignal) => run<Especialidad[]>('/especialidades', { signal }),
     citasPaciente: (id: number, signal?: AbortSignal) => run<Cita[]>('/citas/paciente/' + id, { signal }),
     reporteCitas: (rango: { desde: string; hasta: string }, signal?: AbortSignal) =>

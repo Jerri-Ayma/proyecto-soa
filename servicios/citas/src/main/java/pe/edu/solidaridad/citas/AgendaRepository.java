@@ -63,17 +63,20 @@ class AgendaRepository {
                 .query(Boolean.class).single();
     }
 
-    Cita reservar(long pacienteId, Turno turno) {
+    Optional<Cita> reservar(long pacienteId, Turno turno) {
         return jdbc.sql("""
                 INSERT INTO citas.reservas (paciente_id, especialidad_id, inicio, modalidad)
-                VALUES (:pacienteId, :especialidadId, :inicio, :modalidad)
+                SELECT p.id, :especialidadId, :inicio, :modalidad
+                FROM public.pacientes p
+                WHERE p.id = :pacienteId AND p.activo
+                FOR SHARE OF p
                 RETURNING id, paciente_id, especialidad_id, inicio, estado, pago_registrado, modalidad
                 """)
                 .param("pacienteId", pacienteId)
                 .param("especialidadId", turno.especialidadId())
                 .param("inicio", turno.fecha().atTime(turno.hora()))
                 .param("modalidad", Objects.toString(turno.modalidad(), "PRESENCIAL"))
-                .query(Cita.class).single();
+                .query(Cita.class).optional();
     }
 
     Optional<Cita> porId(long id) {

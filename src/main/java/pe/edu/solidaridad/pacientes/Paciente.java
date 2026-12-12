@@ -33,10 +33,17 @@ public class Paciente {
     @Column(length = 200)
     private String direccion;
 
+    @Column(nullable = false)
+    private boolean activo = true;
+
     protected Paciente() {
     }
 
     Paciente(NuevoPaciente solicitud) {
+        actualizar(solicitud);
+    }
+
+    void actualizar(NuevoPaciente solicitud) {
         dni = solicitud.dni();
         nombres = solicitud.nombres().strip();
         apellidos = solicitud.apellidos().strip();
@@ -45,7 +52,15 @@ public class Paciente {
         direccion = solicitud.direccion();
     }
 
+    void desactivar() {
+        activo = false;
+    }
+
+    boolean estaActivo() {
+        return activo;
+    }
+
     PacienteRespuesta aRespuesta() {
-        return new PacienteRespuesta(id, dni, nombres, apellidos, telefono, correo, direccion);
+        return new PacienteRespuesta(id, dni, nombres, apellidos, telefono, correo, direccion, activo);
     }
 }

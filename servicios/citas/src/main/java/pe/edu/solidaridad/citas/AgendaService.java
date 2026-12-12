@@ -36,7 +36,9 @@ class AgendaService {
         pacientes.verificarExistencia(solicitud.pacienteId());
         verificarTurno(solicitud.turno(), LocalDateTime.now(reloj));
         try {
-            return agenda.reservar(solicitud.pacienteId(), solicitud.turno());
+            return agenda.reservar(solicitud.pacienteId(), solicitud.turno())
+                    .orElseThrow(() -> new ResponseStatusException(
+                            HttpStatus.CONFLICT, "La ficha del paciente está inactiva o fue eliminada."));
         } catch (DuplicateKeyException error) {
             throw turnoOcupado();
         }

@@ -5,20 +5,53 @@ import org.postgresql.util.ServerErrorMessage;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+import pe.edu.solidaridad.pacientes.AuditoriaPacientes.Accion;
 
 @Service
 class PacienteService {
 
-    private final PacienteRepository pacientes;
+    record BajaPaciente(Accion accion, PacienteRespuesta paciente) {}
 
-    PacienteService(PacienteRepository pacientes) {
+    private final PacienteRepository pacientes;
+    private final AuditoriaPacientes auditoria;
+
+    PacienteService(PacienteRepository pacientes, AuditoriaPacientes auditoria) {
         this.pacientes = pacientes;
+        this.auditoria = auditoria;
     }
 
-    PacienteRespuesta registrar(NuevoPaciente solicitud) {
+    @Transactional
+    public PacienteRespuesta registrar(NuevoPaciente solicitud, String usuario) {
+        return guardar(new Paciente(solicitud), Accion.CREADO, usuario);
+    }
+
+    @Transactional
+    public PacienteRespuesta editar(long id, NuevoPaciente solicitud, String usuario) {
+        Paciente paciente = pacientes.bloquear(id).orElseThrow(PacienteService::noEncontrado);
+        paciente.actualizar(solicitud);
+        return guardar(paciente, Accion.EDITADO, usuario);
+    }
+
+    @Transactional
+    public BajaPaciente darDeBaja(long id, String usuario) {
+        Paciente paciente = pacientes.bloquear(id).orElseThrow(PacienteService::noEncontrado);
+        if (!paciente.estaActivo()) return new BajaPaciente(Accion.DESACTIVADO, paciente.aRespuesta());
+        if (pacientes.tieneVinculos(id)) {
+            paciente.desactivar();
+            auditoria.registrar(id, Accion.DESACTIVADO, usuario);
+            return new BajaPaciente(Accion.DESACTIVADO, paciente.aRespuesta());
+        }
+        pacientes.delete(paciente);
+        auditoria.registrar(id, Accion.ELIMINADO, usuario);
+        return new BajaPaciente(Accion.ELIMINADO, null);
+    }
+
+    private PacienteRespuesta guardar(Paciente paciente, Accion accion, String usuario) {
+        PacienteRespuesta respuesta;
         try {
-            return pacientes.saveAndFlush(new Paciente(solicitud)).aRespuesta();
+            respuesta = pacientes.saveAndFlush(paciente).aRespuesta();
         } catch (DataIntegrityViolationException error) {
             if (esDniDuplicado(error)) {
                 throw new ResponseStatusException(
@@ -26,6 +59,8 @@ class PacienteService {
             }
             throw error;
         }
+        auditoria.registrar(respuesta.id(), accion, usuario);
+        return respuesta;
     }
 
     private static boolean esDniDuplicado(DataIntegrityViolationException error) {
