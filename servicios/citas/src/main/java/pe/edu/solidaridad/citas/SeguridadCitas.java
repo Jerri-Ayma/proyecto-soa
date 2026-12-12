@@ -20,8 +20,9 @@ class SeguridadCitas {
                 .authorizeHttpRequests(reglas -> reglas
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/encuestas/satisfaccion").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/v1/procesos/citas/{id}").hasAuthority("SCOPE_admin")
-                        .requestMatchers(HttpMethod.GET, "/api/v1/reportes/citas", "/api/v1/reportes/citas/desglose")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/procesos/citas/{id}", "/api/v1/procesos/pacientes/{id}")
+                                .hasAuthority("SCOPE_admin")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/reportes/citas", "/api/v1/reportes/citas/desglose", "/api/v1/reportes/admision")
                                 .hasAuthority("SCOPE_admin")
                         .requestMatchers(HttpMethod.GET, "/api/v1/citas", "/api/v1/citas/**", "/api/v1/especialidades")
                                 .hasAnyAuthority("SCOPE_recepcion", "SCOPE_medico")

@@ -1,12 +1,24 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { ListTree, RefreshCw, Search } from 'lucide-react'
-import { mensaje, type EtapaProceso, type PortalApi, type SeguimientoAtencion } from './api'
+import { mensaje, type EtapaProceso, type PortalApi, type SeguimientoAtencion, type SeguimientoRegistro } from './api'
 import { Encabezado } from './Encabezado'
 import { fechaHora } from './time'
 import { Aviso, Cargando } from './ui'
 
-const nombres = { recepcion: 'Recepción', caja: 'Caja', medico: 'Médico' }
-const resultados = { ATENDIDA: 'Atención completada', CANCELADA: 'Cita cancelada', NO_ASISTIO: 'No asistió' }
+type Tipo = 'citas' | 'pacientes'
+type Seguimiento = Pick<SeguimientoAtencion, 'instanciaId' | 'tareaActual' | 'etapas'> & {
+  codigo: string; resultado: SeguimientoAtencion['resultado'] | SeguimientoRegistro['resultado']
+}
+const nombres = { recepcion: 'Recepción', caja: 'Caja', medico: 'Médico', registro: 'Registro', confirmacion: 'Confirmación' }
+const resultados = {
+  ATENDIDA: 'Atención completada', CANCELADA: 'Cita cancelada', NO_ASISTIO: 'No asistió',
+  CONFIRMACION_PUBLICADA: 'Confirmación publicada', CONFIRMACION_RETIRADA: 'Confirmación retirada',
+  SIN_CORREO_DE_PRUEBA: 'Ficha registrada sin correo de prueba',
+}
+const opciones = [
+  { id: 'citas', titulo: 'Atención médica' },
+  { id: 'pacientes', titulo: 'Registro de pacientes' },
+] as const
 const decimal = new Intl.NumberFormat('es-PE', { maximumFractionDigits: 1 })
 
 function duracion(ms: number | null) {
@@ -21,11 +33,15 @@ function duracion(ms: number | null) {
   return Math.floor(horas / 24) + ' d ' + (horas % 24) + ' h'
 }
 
-function estadoEtapa(etapa: EtapaProceso, proceso: SeguimientoAtencion) {
+function estadoEtapa(etapa: EtapaProceso, proceso: Seguimiento) {
   if (proceso.tareaActual === etapa.clave) return 'Pendiente'
+  if (etapa.clave === 'confirmacion') {
+    if (proceso.resultado === 'SIN_CORREO_DE_PRUEBA') return 'No requerida'
+    if (proceso.resultado === 'CONFIRMACION_RETIRADA') return 'Interrumpida'
+  }
   if (!etapa.finalizadaEn) return 'Sin iniciar'
   const pasoPorMedico = proceso.etapas.some(e => e.clave === 'medico' && e.iniciadaEn !== null)
-  if (proceso.resultado && proceso.resultado !== 'ATENDIDA' &&
+  if ((proceso.resultado === 'CANCELADA' || proceso.resultado === 'NO_ASISTIO') &&
       (etapa.clave === 'medico' || (etapa.clave === 'caja' && !pasoPorMedico))) {
     return 'Interrumpida'
   }
@@ -33,16 +49,20 @@ function estadoEtapa(etapa: EtapaProceso, proceso: SeguimientoAtencion) {
 }
 
 export default function ProcesosAtencion({ api }: { api: PortalApi }) {
+  const [tipo, setTipo] = useState<Tipo>('citas')
   const [codigo, setCodigo] = useState('')
-  const [solicitud, setSolicitud] = useState<{ id: string } | null>(null)
-  const [proceso, setProceso] = useState<SeguimientoAtencion | null>(null)
+  const [solicitud, setSolicitud] = useState<{ id: string; tipo: Tipo } | null>(null)
+  const [proceso, setProceso] = useState<Seguimiento | null>(null)
   const [error, setError] = useState('')
   const [cargando, setCargando] = useState(false)
 
   useEffect(() => {
     if (!solicitud) return
     const controller = new AbortController()
-    api.procesoAtencion(solicitud.id, controller.signal)
+    const busqueda = solicitud.tipo === 'citas'
+      ? api.procesoAtencion(solicitud.id, controller.signal).then(datos => ({ ...datos, codigo: datos.codigoReserva }))
+      : api.procesoRegistro(solicitud.id, controller.signal).then(datos => ({ ...datos, codigo: datos.codigoFicha }))
+    busqueda
       .then(datos => { if (!controller.signal.aborted) setProceso(datos) })
       .catch(err => { if (!controller.signal.aborted) setError(mensaje(err)) })
       .finally(() => { if (!controller.signal.aborted) setCargando(false) })
@@ -53,28 +73,35 @@ export default function ProcesosAtencion({ api }: { api: PortalApi }) {
     setError('')
     setProceso(null)
     setCargando(true)
-    setSolicitud({ id })
+    setSolicitud({ id, tipo })
   }
 
   function buscar(e: FormEvent) {
     e.preventDefault()
-    const match = /^(?:CITA-)?([1-9][0-9]*)$/i.exec(codigo.trim())
+    const prefijo = tipo === 'citas' ? 'CITA-' : 'PAC-'
+    const match = new RegExp('^(?:' + prefijo + ')?([1-9][0-9]*)$', 'i').exec(codigo.trim())
     if (!match || !Number.isSafeInteger(Number(match[1]))) {
       setProceso(null)
-      setError('Ingresa un código como CITA-12.')
+      setError('Ingresa un código como ' + prefijo + '12.')
       return
     }
-    setCodigo('CITA-' + match[1])
+    setCodigo(prefijo + match[1])
     consultar(match[1])
   }
 
   return <>
-    <Encabezado titulo="Procesos de atención" descripcion="Consulta la tarea pendiente y el tiempo de cada etapa por código de cita." />
+    <Encabezado titulo="Procesos" descripcion="Consulta la etapa pendiente y el tiempo del registro o la atención." />
+    <div className="filtros mb-5 w-fit flex-wrap" role="group" aria-label="Tipo de proceso">
+      {opciones.map(opcion => <button type="button" key={opcion.id} aria-pressed={tipo === opcion.id} onClick={() => {
+        if (tipo === opcion.id) return
+        setTipo(opcion.id); setCodigo(''); setSolicitud(null); setProceso(null); setError(''); setCargando(false)
+      }}>{opcion.titulo}</button>)}
+    </div>
     <section className="tarjeta mb-5 max-w-[720px]" aria-labelledby="buscar-proceso">
       <div className="tarjeta-cabecera"><Search size={20} aria-hidden /><h2 id="buscar-proceso">Buscar proceso</h2></div>
       <form className="tarjeta-cuerpo busqueda-form" onSubmit={buscar}>
-        <label className="campo flex-1"><span>Código de cita</span>
-          <input required maxLength={24} placeholder="Ej. CITA-12" value={codigo}
+        <label className="campo flex-1"><span>{tipo === 'citas' ? 'Código de cita' : 'Código de ficha'}</span>
+          <input required maxLength={24} placeholder={tipo === 'citas' ? 'Ej. CITA-12' : 'Ej. PAC-12'} value={codigo}
             onChange={e => { setCodigo(e.target.value); setError('') }} />
         </label>
         <button className="boton boton-primario" disabled={cargando}><Search size={17} aria-hidden />Consultar</button>
@@ -85,7 +112,7 @@ export default function ProcesosAtencion({ api }: { api: PortalApi }) {
     {proceso && solicitud && <section className="tarjeta" aria-labelledby="detalle-proceso">
       <div className="tarjeta-cabecera flex-wrap py-3">
         <ListTree size={20} aria-hidden />
-        <h2 id="detalle-proceso">{proceso.codigoReserva}</h2>
+        <h2 id="detalle-proceso">{proceso.codigo}</h2>
         <button type="button" className="boton boton-secundario ml-auto" onClick={() => consultar(solicitud.id)}>
           <RefreshCw size={16} aria-hidden />Actualizar
         </button>

@@ -23,7 +23,10 @@ export function Pacientes({ api, paciente, seleccionar, irCitas }: {
         {paciente ? <div className="ficha-contenido">
           <div className="ficha-identidad">
             <span className="ficha-avatar" aria-hidden>{(paciente.nombres[0] + paciente.apellidos[0]).toUpperCase()}</span>
-            <div><h3>{paciente.nombres} {paciente.apellidos}</h3><span>DNI {paciente.dni}</span></div>
+            <div>
+              <h3>{paciente.nombres} {paciente.apellidos}</h3>
+              <span>DNI {paciente.dni} · Ficha PAC-{paciente.id}</span>
+            </div>
             <span className={'estado ml-auto ' + (paciente.activo ? 'estado-activo' : 'estado-cancelado')}>
               {paciente.activo ? 'Activa' : 'Inactiva'}
             </span>

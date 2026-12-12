@@ -34,7 +34,7 @@ export type FilaReporteCitas = Omit<ResumenCitas, 'satisfaccion'> & {
 }
 export type ReporteCitas = { resumen: ResumenCitas; desglose: FilaReporteCitas[] }
 export type EtapaProceso = {
-  clave: 'recepcion' | 'caja' | 'medico'
+  clave: 'recepcion' | 'caja' | 'medico' | 'registro' | 'confirmacion'
   iniciadaEn: string | null; finalizadaEn: string | null; duracionMs: number | null
 }
 export type SeguimientoAtencion = {
@@ -42,6 +42,12 @@ export type SeguimientoAtencion = {
   resultado: 'ATENDIDA' | 'CANCELADA' | 'NO_ASISTIO' | null
   etapas: EtapaProceso[]
 }
+export type SeguimientoRegistro = Omit<SeguimientoAtencion, 'codigoReserva' | 'resultado'> & {
+  codigoFicha: string
+  resultado: 'CONFIRMACION_PUBLICADA' | 'CONFIRMACION_RETIRADA' | 'SIN_CORREO_DE_PRUEBA' | null
+}
+export type MedicionAdmision = { muestras: number; promedioMs: number | null }
+export type IndicadoresAdmision = { registro: MedicionAdmision; agendamiento: MedicionAdmision }
 export type Usuario = { id: number; usuario: string; rol: Rol; activo: boolean }
 export type DatosConsulta = { motivo: string; sintomas: string | null; diagnostico: string; observaciones: string | null }
 export type Consulta = DatosConsulta & {
@@ -153,8 +159,12 @@ export function api(token: string, onUnauthorized: () => void) {
     citasPaciente: (id: number, signal?: AbortSignal) => run<Cita[]>('/citas/paciente/' + id, { signal }),
     reporteCitas: (rango: { desde: string; hasta: string }, signal?: AbortSignal) =>
       run<ReporteCitas>('/reportes/citas/desglose?' + new URLSearchParams(rango), { signal }),
+    indicadoresAdmision: (rango: { desde: string; hasta: string }, signal?: AbortSignal) =>
+      run<IndicadoresAdmision>('/reportes/admision?' + new URLSearchParams(rango), { signal }),
     procesoAtencion: (citaId: string, signal?: AbortSignal) =>
       run<SeguimientoAtencion>('/procesos/citas/' + encodeURIComponent(citaId), { signal }),
+    procesoRegistro: (pacienteId: string, signal?: AbortSignal) =>
+      run<SeguimientoRegistro>('/procesos/pacientes/' + encodeURIComponent(pacienteId), { signal }),
     disponibilidad: (especialidadId: number, fecha: string, signal?: AbortSignal) =>
       run<string[]>('/citas/disponibilidad?' + new URLSearchParams({ especialidadId: String(especialidadId), fecha }), { signal }),
     reservar: (pacienteId: number, turno: Turno) =>

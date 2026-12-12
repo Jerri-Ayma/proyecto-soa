@@ -65,6 +65,19 @@ function Confirmar([bool]$Condicion, [string]$Detalle) {
     if (-not $Condicion) { throw $Detalle }
 }
 
+function Esperar-Proceso([string]$Ruta, [string]$Token, [string]$Tarea, [string]$Resultado) {
+    for ($intento = 0; $intento -lt 24; $intento++) {
+        $proc = (Invoke-Prueba GET $Ruta 200,404 -Token $Token -Silencio).Datos
+        if ($proc -and ([string]$proc.tareaActual) -eq $Tarea -and ([string]$proc.resultado) -eq $Resultado) {
+            Confirmar ($proc.etapas.Count -gt 0 -and -not [string]::IsNullOrEmpty($proc.instanciaId)) 'El proceso no tiene etapas o instancia.'
+            Write-Host "Proceso verificado: $Ruta ($Tarea$Resultado)"
+            return $proc
+        }
+        Start-Sleep -Milliseconds 350
+    }
+    throw "El proceso $Ruta no llego al estado esperado ($Tarea$Resultado)."
+}
+
 function Buscar-DniLibre([string]$Token) {
     for ($intento = 0; $intento -lt 10; $intento++) {
         $dni = (Get-Random -Minimum 1000000 -Maximum 10000000).ToString('D8')
@@ -150,6 +163,8 @@ try {
     $recepcion = $sesiones.RECEPCION
     $dni = Buscar-DniLibre $recepcion
     $ficha = @{ dni = $dni; nombres = 'Paciente'; apellidos = "Prueba $sufijo"; correo = "paso11.$sufijo@example.test" }
+    $lima = [TimeZoneInfo]::FindSystemTimeZoneById('SA Pacific Standard Time')
+    $inicioAdmision = [TimeZoneInfo]::ConvertTimeFromUtc([datetime]::UtcNow, $lima).ToString('yyyy-MM-dd')
     $paciente = (Invoke-Prueba POST '/pacientes' 201 -Token $recepcion -Cuerpo $ficha).Datos
     Write-Host "DNI de prueba: $dni"
     Invoke-Prueba POST '/pacientes' 409 -Token $recepcion -Cuerpo $ficha | Out-Null
@@ -163,6 +178,8 @@ try {
     Write-Host "Cita de prueba: $($cita.codigoReserva)"
     Invoke-Prueba POST '/citas' 409 -Token $recepcion -Cuerpo $reserva | Out-Null
     Confirmar ($cita.estado -eq 'PROGRAMADA' -and $cita.pagoRegistrado -eq $false) 'La cita nueva debe quedar pendiente de pago.'
+    $rutaProceso = "/procesos/citas/$($cita.id)"
+    $procesoCita = Esperar-Proceso $rutaProceso $sesiones.ADMIN 'caja' ''
 
     $historia = "/historias/paciente/$($paciente.id)"
     $inicio = $cita.inicio
@@ -185,8 +202,13 @@ try {
     Invoke-Prueba POST "$rutaCaja/pagos" 409 -Token $sesiones.CAJA -Cuerpo $pago | Out-Null
     $reabierto = (Invoke-Prueba GET "/caja/comprobantes/$($comprobante.id)" 200 -Token $sesiones.CAJA).Datos
     Confirmar ($reabierto.citaId -eq $cita.id -and $reabierto.importe -eq $cotizacion.cita.tarifa -and $reabierto.codigo -eq $comprobante.codigo) 'El comprobante recuperado no coincide.'
+    $procesoPagado = Esperar-Proceso $rutaProceso $sesiones.ADMIN 'medico' ''
+    Confirmar ($procesoPagado.instanciaId -eq $procesoCita.instanciaId) 'El pago debe avanzar la misma instancia BPM.'
 
     $consulta = (Invoke-Prueba POST "$historia/consultas" 201 -Token $sesiones.MEDICO -Cuerpo $consultaDatos).Datos
+    $procesoAtendido = Esperar-Proceso $rutaProceso $sesiones.ADMIN '' 'ATENDIDA'
+    Confirmar ($procesoAtendido.instanciaId -eq $procesoCita.instanciaId -and
+        @($procesoAtendido.etapas | Where-Object { $_.iniciadaEn -and $_.finalizadaEn -and $null -ne $_.duracionMs }).Count -eq 3) 'La atencion no cerro las tres etapas.'
     $agenda = "/citas/paciente/$($paciente.id)"
     $detalleConsulta = "$historia/consultas/$($consulta.id)"
     $atendida = (Invoke-Prueba GET $agenda 200 -Token $recepcion).Datos | Where-Object id -eq $cita.id
@@ -200,6 +222,15 @@ try {
     }).Datos
     Write-Host "Receta de prueba: $($receta.codigo)"
     Esperar-Mensaje '/notificaciones/correos' $sesiones.ADMIN ('Confirmaci' + [char]0x00F3 + 'n de registro') $ficha.correo | Out-Null
+    $rutaRegistro = "/procesos/pacientes/$($paciente.id)"
+    $procesoRegistro = Esperar-Proceso $rutaRegistro $sesiones.ADMIN '' 'CONFIRMACION_PUBLICADA'
+    Confirmar ($procesoRegistro.codigoFicha -eq "PAC-$($paciente.id)" -and
+        @($procesoRegistro.etapas | Where-Object { $_.iniciadaEn -and $_.finalizadaEn -and $null -ne $_.duracionMs }).Count -eq 2) 'El registro no cerro sus dos etapas.'
+    Invoke-Prueba GET $rutaRegistro 403 -Token $recepcion | Out-Null
+    $finAdmision = [TimeZoneInfo]::ConvertTimeFromUtc([datetime]::UtcNow, $lima).ToString('yyyy-MM-dd')
+    $mediciones = (Invoke-Prueba GET "/reportes/admision?desde=$inicioAdmision&hasta=$finAdmision" 200 -Token $sesiones.ADMIN).Datos
+    Confirmar ($mediciones.registro.muestras -ge 1 -and $null -ne $mediciones.registro.promedioMs -and
+        $mediciones.agendamiento.muestras -ge 1 -and $null -ne $mediciones.agendamiento.promedioMs) 'Faltan las mediciones de admision.'
     Esperar-Mensaje '/notificaciones/correos' $sesiones.ADMIN "Receta digital $($receta.codigo)" $ficha.correo | Out-Null
     Esperar-Mensaje '/notificaciones/farmacia' $sesiones.FARMACIA "$($receta.codigo) emitida" 'Farmacia' | Out-Null
     Invoke-Prueba GET "$detalleConsulta/receta" 200 -Token $sesiones.MEDICO | Out-Null

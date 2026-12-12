@@ -148,6 +148,30 @@ class AgendaRepository {
         return new ReporteCitas(resultados.getFirst().conteo(), desglose);
     }
 
+    IndicadoresAdmision indicadoresAdmision(OffsetDateTime desde, OffsetDateTime hasta) {
+        return jdbc.sql("""
+                SELECT r.muestras AS registros, r.promedio_ms AS registro_ms,
+                       a.muestras AS reservas, a.promedio_ms AS reserva_ms
+                FROM (
+                    SELECT count(*) AS muestras,
+                           round(avg(extract(epoch FROM (ocurrida_en - registro_iniciado_en)) * 1000))::bigint AS promedio_ms
+                    FROM public.flujo_registro_eventos
+                    WHERE tipo = 'REGISTRADO' AND registro_iniciado_en <= ocurrida_en
+                      AND ocurrida_en >= :desde AND ocurrida_en < :hasta
+                ) r CROSS JOIN (
+                    SELECT count(*) AS muestras,
+                           round(avg(extract(epoch FROM (ocurrida_en - recepcion_iniciada_en)) * 1000))::bigint AS promedio_ms
+                    FROM citas.flujo_eventos
+                    WHERE tipo = 'RESERVADA' AND recepcion_iniciada_en <= ocurrida_en
+                      AND ocurrida_en >= :desde AND ocurrida_en < :hasta
+                ) a
+                """).param("desde", desde).param("hasta", hasta)
+                .query((rs, fila) -> new IndicadoresAdmision(
+                        new IndicadoresAdmision.Medicion(rs.getLong("registros"), rs.getObject("registro_ms", Long.class)),
+                        new IndicadoresAdmision.Medicion(rs.getLong("reservas"), rs.getObject("reserva_ms", Long.class))
+                )).single();
+    }
+
     private record ResultadoReporte(long especialidadId, String especialidad, String modalidad, ResumenCitas conteo) {}
 
     Optional<Cita> reprogramar(long id, Turno nuevo, LocalDateTime ahora) {

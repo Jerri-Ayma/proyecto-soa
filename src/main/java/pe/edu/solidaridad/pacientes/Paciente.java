@@ -6,6 +6,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import java.time.Instant;
 
 @Entity
 @Table(name = "pacientes")
@@ -36,11 +37,15 @@ public class Paciente {
     @Column(nullable = false)
     private boolean activo = true;
 
+    @Column(updatable = false)
+    private Instant registroIniciadoEn;
+
     protected Paciente() {
     }
 
-    Paciente(NuevoPaciente solicitud) {
+    Paciente(NuevoPaciente solicitud, Instant registroIniciadoEn) {
         actualizar(solicitud);
+        this.registroIniciadoEn = registroIniciadoEn;
     }
 
     void actualizar(NuevoPaciente solicitud) {

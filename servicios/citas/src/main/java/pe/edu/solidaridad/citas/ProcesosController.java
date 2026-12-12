@@ -9,16 +9,23 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/v1/procesos/citas")
+@RequestMapping("/api/v1/procesos")
 class ProcesosController {
     private final ProcesosAtencion procesos;
+    private final ProcesosRegistro registros;
 
-    ProcesosController(ProcesosAtencion procesos) {
+    ProcesosController(ProcesosAtencion procesos, ProcesosRegistro registros) {
         this.procesos = procesos;
+        this.registros = registros;
     }
 
-    @GetMapping("/{id}")
+    @GetMapping("/citas/{id}")
     ResponseEntity<ProcesosAtencion.Seguimiento> consultar(@PathVariable("id") @Positive long id) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(procesos.consultar(id));
+    }
+
+    @GetMapping("/pacientes/{id}")
+    ResponseEntity<ProcesosRegistro.Seguimiento> registro(@PathVariable("id") @Positive long id) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(registros.consultar(id));
     }
 }

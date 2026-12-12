@@ -1,12 +1,12 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { CalendarCheck, CalendarDays, CalendarX, ChartColumn, Search, UserRoundX } from 'lucide-react'
-import { mensaje, nombreModalidad, type FilaReporteCitas, type PortalApi, type ReporteCitas as DatosReporte, type ResumenCitas } from './api'
+import { mensaje, nombreModalidad, type FilaReporteCitas, type IndicadoresAdmision, type PortalApi, type ReporteCitas as DatosReporte, type ResumenCitas } from './api'
 import { Encabezado } from './Encabezado'
 import { fechaCita, hoyEnLima } from './time'
 import { Aviso, Cargando } from './ui'
 
 type Rango = { desde: string; hasta: string }
-type Resultado = DatosReporte | { error: string }
+type Resultado = (DatosReporte & { admision: IndicadoresAdmision }) | { error: string }
 
 const estados = [
   { id: 'programadas', etiqueta: 'Programadas', icono: CalendarDays },
@@ -51,8 +51,8 @@ export default function ReporteCitas({ api }: { api: PortalApi }) {
 
   useEffect(() => {
     const controller = new AbortController()
-    api.reporteCitas(rango, controller.signal)
-      .then(reporte => { if (!controller.signal.aborted) setResultado(reporte) })
+    Promise.all([api.reporteCitas(rango, controller.signal), api.indicadoresAdmision(rango, controller.signal)])
+      .then(([reporte, admision]) => { if (!controller.signal.aborted) setResultado({ ...reporte, admision }) })
       .catch(error => { if (!controller.signal.aborted) setResultado({ error: mensaje(error) }) })
     return () => controller.abort()
   }, [api, rango])
@@ -103,9 +103,37 @@ export default function ReporteCitas({ api }: { api: PortalApi }) {
             )}
           </dl>
           <Indicadores resumen={resultado.resumen} />
+          <TiemposAdmision datos={resultado.admision} />
           <DesgloseCitas filas={resultado.desglose} />
         </section>}
   </>
+}
+
+function TiemposAdmision({ datos }: { datos: IndicadoresAdmision }) {
+  const mediciones = [
+    { nombre: 'Tiempo promedio de registro', medicion: datos.registro },
+    { nombre: 'Tiempo promedio de agendamiento', medicion: datos.agendamiento },
+  ]
+  return <section className="tarjeta" aria-labelledby="tiempos-admision">
+    <div className="tarjeta-cabecera">
+      <ChartColumn size={20} aria-hidden /><h3 id="tiempos-admision">Tiempos de admisión</h3>
+    </div>
+    <div className="tarjeta-cuerpo space-y-4">
+      <p className="text-sm text-muted">El filtro toma la fecha en que se guardó el registro o la reserva, en hora de Lima.</p>
+      <dl className="grid gap-4 sm:grid-cols-2">
+        {mediciones.map(({ nombre, medicion }) => <div key={nombre} className="rounded-xl border border-linea bg-papel p-4">
+          <dt className="text-sm font-semibold">{nombre}</dt>
+          <dd className="mt-2 text-xl font-bold tabular-nums">
+            {medicion.promedioMs === null ? 'Sin datos' : medicion.promedioMs < 1000
+              ? numero.format(medicion.promedioMs) + ' ms' : decimal.format(medicion.promedioMs / 1000) + ' s'}
+          </dd>
+          <dd className="mt-1 text-xs text-muted">
+            {numero.format(medicion.muestras)} {medicion.muestras === 1 ? 'medición' : 'mediciones'}
+          </dd>
+        </div>)}
+      </dl>
+    </div>
+  </section>
 }
 
 function Indicadores({ resumen }: { resumen: ResumenCitas }) {

@@ -1,0 +1,110 @@
+openapi: 3.1.0
+info:
+  title: Policlínico Solidaridad - Procesos BPM e indicadores de admisión
+  version: 1.0.0
+servers:
+  - url: http://127.0.0.1:8090/api/v1
+security:
+  - BearerAuth: []
+paths:
+  /procesos/pacientes/{id}:
+    get:
+      operationId: consultarProcesoRegistro
+      summary: Consultar el proceso BPM de una ficha
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Seguimiento del registro y de su confirmación.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Seguimiento'
+                  - type: object
+                    required: [codigoFicha, resultado]
+                    properties:
+                      codigoFicha: { type: string, pattern: '^PAC-[0-9]+$' }
+                      resultado: { enum: [CONFIRMACION_PUBLICADA, CONFIRMACION_RETIRADA, SIN_CORREO_DE_PRUEBA, null] }
+        '400': { $ref: '#/components/responses/SolicitudInvalida' }
+        '401': { $ref: '#/components/responses/SinSesion' }
+        '403': { $ref: '#/components/responses/SinPermiso' }
+        '404': { $ref: '#/components/responses/SinProceso' }
+  /procesos/citas/{id}:
+    get:
+      operationId: consultarProcesoAtencion
+      summary: Consultar el proceso BPM de una cita
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Seguimiento de Recepción, Caja y Médico.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Seguimiento'
+                  - type: object
+                    required: [codigoReserva, resultado]
+                    properties:
+                      codigoReserva: { type: string, pattern: '^CITA-[0-9]+$' }
+                      resultado: { enum: [ATENDIDA, CANCELADA, NO_ASISTIO, null] }
+        '400': { $ref: '#/components/responses/SolicitudInvalida' }
+        '401': { $ref: '#/components/responses/SinSesion' }
+        '403': { $ref: '#/components/responses/SinPermiso' }
+        '404': { $ref: '#/components/responses/SinProceso' }
+  /reportes/admision:
+    get:
+      operationId: consultarIndicadoresAdmision
+      summary: Obtener los tiempos promedio de registro y agendamiento
+      description: El rango incluye ambos extremos y usa la fecha del registro o de la reserva en Lima.
+      parameters:
+        - { in: query, name: desde, required: true, schema: { type: string, format: date } }
+        - { in: query, name: hasta, required: true, schema: { type: string, format: date } }
+      responses:
+        '200':
+          description: Promedio en milisegundos y cantidad de muestras por operación.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [registro, agendamiento]
+                properties:
+                  registro: { $ref: '#/components/schemas/Medicion' }
+                  agendamiento: { $ref: '#/components/schemas/Medicion' }
+        '400': { $ref: '#/components/responses/SolicitudInvalida' }
+        '401': { $ref: '#/components/responses/SinSesion' }
+        '403': { $ref: '#/components/responses/SinPermiso' }
+components:
+  securitySchemes:
+    BearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+  parameters:
+    Id: { in: path, name: id, required: true, schema: { type: integer, format: int64, minimum: 1 } }
+  responses:
+    SolicitudInvalida: { description: Identificador o rango inválido. }
+    SinSesion: { description: Sesión ausente o inválida. }
+    SinPermiso: { description: Se requiere rol Administración. }
+    SinProceso: { description: La instancia todavía no está disponible o corresponde a datos anteriores al flujo. }
+  schemas:
+    Seguimiento:
+      type: object
+      required: [instanciaId, tareaActual, etapas]
+      properties:
+        instanciaId: { type: string }
+        tareaActual: { enum: [recepcion, caja, medico, registro, confirmacion, null] }
+        etapas:
+          type: array
+          items:
+            type: object
+            required: [clave, iniciadaEn, finalizadaEn, duracionMs]
+            properties:
+              clave: { enum: [recepcion, caja, medico, registro, confirmacion] }
+              iniciadaEn: { type: [string, 'null'], format: date-time }
+              finalizadaEn: { type: [string, 'null'], format: date-time }
+              duracionMs: { type: [integer, 'null'], minimum: 0 }
+    Medicion:
+      type: object
+      required: [muestras, promedioMs]
+      properties:
+        muestras: { type: integer, minimum: 0 }
+        promedioMs: { type: [integer, 'null'], minimum: 0 }

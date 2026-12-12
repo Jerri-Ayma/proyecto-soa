@@ -1,7 +1,6 @@
 package pe.edu.solidaridad.citas;
 
 import java.time.Clock;
-import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
@@ -19,9 +18,8 @@ import pe.edu.solidaridad.citas.FlujoEventos.Tipo;
 class ProcesosAtencion {
     private static final String PROCESO = "atencionMedica";
 
-    record Etapa(String clave, OffsetDateTime iniciadaEn, OffsetDateTime finalizadaEn, Long duracionMs) {}
     record Seguimiento(String instanciaId, String codigoReserva, String tareaActual,
-                       String resultado, List<Etapa> etapas) {}
+                       String resultado, List<EtapaProceso> etapas) {}
 
     private final FlujoEventos eventos;
     private final ProcessEngine motor;
@@ -75,20 +73,14 @@ class ProcesosAtencion {
         OffsetDateTime ahora = OffsetDateTime.now(reloj);
         return new Seguimiento(instancia.getId(), codigo, tarea == null ? null : tarea.getTaskDefinitionKey(),
                 cierre == null ? null : ultimo.tipo().name(), List.of(
-                    etapa("recepcion", reserva.recepcionIniciadaEn(), reserva.ocurridaEn(), ahora),
-                    etapa("caja", reserva.ocurridaEn(), pago == null ? cierre : pago, ahora),
-                    etapa("medico", pago, pago == null ? null : cierre, ahora)
+                    EtapaProceso.medir("recepcion", reserva.recepcionIniciadaEn(), reserva.ocurridaEn(), ahora),
+                    EtapaProceso.medir("caja", reserva.ocurridaEn(), pago == null ? cierre : pago, ahora),
+                    EtapaProceso.medir("medico", pago, pago == null ? null : cierre, ahora)
                 ));
     }
 
     private Task tareaActiva(String codigo) {
         return motor.getTaskService().createTaskQuery().processInstanceBusinessKey(codigo).singleResult();
-    }
-
-    private static Etapa etapa(String clave, OffsetDateTime inicio, OffsetDateTime fin, OffsetDateTime ahora) {
-        Long duracion = inicio == null ? null
-                : Math.max(0, Duration.between(inicio, fin == null ? ahora : fin).toMillis());
-        return new Etapa(clave, inicio, fin, duracion);
     }
 
     private static String codigoReserva(long id) {

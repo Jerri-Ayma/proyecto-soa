@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
+             xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+             targetNamespace="urn:solidaridad:procesos">
+    <process id="registroPacientes" name="Registro de pacientes" isExecutable="true">
+        <startEvent id="inicio"/>
+        <userTask id="registro" name="Guardar ficha"/>
+        <exclusiveGateway id="decidirCorreo" default="cerrarSinCorreo"/>
+        <receiveTask id="confirmacion" name="Esperar publicación en Correo de prueba"/>
+        <endEvent id="fin"/>
+
+        <sequenceFlow id="iniciarRegistro" sourceRef="inicio" targetRef="registro"/>
+        <sequenceFlow id="resolverCorreo" sourceRef="registro" targetRef="decidirCorreo"/>
+        <sequenceFlow id="esperarCorreo" sourceRef="decidirCorreo" targetRef="confirmacion">
+            <conditionExpression xsi:type="tFormalExpression">${requiereCorreo}</conditionExpression>
+        </sequenceFlow>
+        <sequenceFlow id="cerrarSinCorreo" sourceRef="decidirCorreo" targetRef="fin"/>
+        <sequenceFlow id="cerrarConfirmacion" sourceRef="confirmacion" targetRef="fin"/>
+    </process>
+</definitions>

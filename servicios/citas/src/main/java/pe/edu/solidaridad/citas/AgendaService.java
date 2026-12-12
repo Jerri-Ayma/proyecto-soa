@@ -59,10 +59,20 @@ class AgendaService {
     }
 
     ReporteCitas reporte(LocalDate desde, LocalDate hasta) {
+        verificarRango(desde, hasta);
+        return agenda.reporte(desde, hasta);
+    }
+
+    IndicadoresAdmision indicadoresAdmision(LocalDate desde, LocalDate hasta) {
+        verificarRango(desde, hasta);
+        return agenda.indicadoresAdmision(desde.atStartOfDay(reloj.getZone()).toOffsetDateTime(),
+                hasta.plusDays(1).atStartOfDay(reloj.getZone()).toOffsetDateTime());
+    }
+
+    private static void verificarRango(LocalDate desde, LocalDate hasta) {
         if (hasta.isBefore(desde) || desde.getYear() < 1 || hasta.getYear() > 9999) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Selecciona un rango de fechas válido.");
         }
-        return agenda.reporte(desde, hasta);
     }
 
     Cita reprogramar(long id, Turno nuevo) {

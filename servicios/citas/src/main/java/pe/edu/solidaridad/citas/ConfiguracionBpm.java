@@ -27,8 +27,11 @@ class ConfiguracionBpm {
         configuracion.setDisableIdmEngine(true);
         configuracion.setDisableEventRegistry(true);
         configuracion.setAsyncExecutorActivate(false);
-        configuracion.setDeploymentName("Atención médica");
-        configuracion.setDeploymentResources(new Resource[]{new ClassPathResource("procesos/atencion-medica.bpmn20.xml")});
+        configuracion.setDeploymentResources(new Resource[]{
+                new ClassPathResource("procesos/atencion-medica.bpmn20.xml"),
+                new ClassPathResource("procesos/registro-de-pacientes.bpmn20.xml")
+        });
+        configuracion.setDeploymentMode("single-resource");
         return configuracion;
     }
 

@@ -1,5 +1,6 @@
 package pe.edu.solidaridad.pacientes;
 
+import java.time.Instant;
 import org.postgresql.util.PSQLException;
 import org.postgresql.util.ServerErrorMessage;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -24,7 +25,7 @@ class PacienteService {
 
     @Transactional
     public PacienteRespuesta registrar(NuevoPaciente solicitud, String usuario) {
-        return guardar(new Paciente(solicitud), Accion.CREADO, usuario);
+        return guardar(new Paciente(solicitud, Instant.now()), Accion.CREADO, usuario);
     }
 
     @Transactional

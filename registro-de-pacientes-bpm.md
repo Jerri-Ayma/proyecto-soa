@@ -1,0 +1,23 @@
+# Registro de pacientes en BPM
+
+Al guardar una ficha, Recepción obtiene un código **PAC-…**. Cuando el paciente tiene un correo terminado en `.test`, el proceso espera hasta que Notificaciones publica el mensaje en **Correo de prueba**. Si la ficha se crea sin una dirección de prueba, se cierra como **Ficha registrada sin correo de prueba**. Si se elimina la ficha mientras el mensaje está pendiente, el proceso cierra como **Confirmación retirada**.
+
+```mermaid
+flowchart LR
+    A["Recepción guarda la ficha"] --> B{"¿Tiene correo de prueba?"}
+    B -->|Sí| C["Esperar confirmación"]
+    B -->|No| D["Registro cerrado"]
+    C -->|Publicado o retirado| D
+```
+
+**Administración → Reportes → Tiempos de admisión** muestra el promedio y las muestras de registro y agendamiento. El tiempo comienza cuando el servicio inicia el procesamiento del alta o de la reserva y termina cuando la guarda en PostgreSQL. El filtro toma el día del registro o la reserva en Lima. Las fichas y reservas anteriores a sus respectivas migraciones quedan fuera de estas mediciones.
+
+## Prueba en IntelliJ
+
+1. Detén Gateway, Citas y Pacientes. En la ventana **Maven**, ejecuta **Lifecycle → compile** en los tres módulos.
+2. Inicia **PacientesApplication** para que Flyway aplique `V4__eventos_del_registro_de_pacientes.sql`. Luego inicia **CitasApplication** para desplegar el [nuevo modelo BPMN](servicios/citas/src/main/resources/procesos/registro-de-pacientes.bpmn20.xml). Inicia **GatewayApplication** y mantén activos PostgreSQL, Autenticación y **NotificacionesApplication**. Recarga el portal.
+3. Entra como **Recepción**, registra una ficha ficticia con un correo como `paciente@example.test` y anota su código **PAC-…**. Puedes verlo en la ficha.
+4. Entra como **Administración**, abre **Procesos → Registro de pacientes** y consulta ese código. Comprueba **Confirmación publicada** y abre **Correo de prueba** para ver el mensaje. Si el proceso aún está pendiente, espera unos segundos y pulsa **Actualizar**.
+5. Abre **Reportes** y elige la fecha de hoy según Lima. Debe aumentar el número de mediciones de registro. Reserva también una cita para comprobar el indicador de agendamiento. Elige en el reporte el día en que la reservaste.
+
+El [contrato de procesos y admisión](openapi-procesos.yaml) documenta las rutas utilizadas. La [prueba integral](PASO-11.md) comprueba el registro, la confirmación, las tres transiciones médicas y los indicadores.
