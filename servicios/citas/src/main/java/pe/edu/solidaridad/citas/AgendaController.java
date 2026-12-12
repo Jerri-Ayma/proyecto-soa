@@ -87,4 +87,10 @@ class AgendaController {
         agenda.registrarInasistencia(id);
         return ResponseEntity.noContent().build();
     }
+
+    @PostMapping("/encuestas/satisfaccion")
+    ResponseEntity<Void> registrarSatisfaccion(@RequestBody @Valid NuevaCalificacion solicitud) {
+        agenda.registrarSatisfaccion(solicitud.token(), solicitud.calificacion().intValueExact());
+        return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();
+    }
 }

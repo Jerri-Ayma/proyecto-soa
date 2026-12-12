@@ -14,11 +14,19 @@ import BandejaNotificaciones from './BandejaNotificaciones'
 import ReporteCitas from './ReporteCitas'
 import Laboratorio from './Laboratorio'
 import { Encabezado } from './Encabezado'
+import EncuestaPaciente from './EncuestaPaciente'
 
 type Pagina = 'pacientes' | 'citas' | 'usuarios' | 'clinica' | 'farmacia' | 'caja' | 'correos' | 'reportes' | 'laboratorio'
 type SesionActiva = Sesion & { usuario: string; vence: number }
 
 export default function App() {
+  if (window.location.pathname === '/encuesta') {
+    return <EncuestaPaciente token={window.location.hash.slice(1)} />
+  }
+  return <AccesoPersonal />
+}
+
+function AccesoPersonal() {
   const [sesion, setSesion] = useState<SesionActiva | null>(null)
   const [motivo, setMotivo] = useState('')
   const servicios = useMemo(() => sesion && api(sesion.accessToken, () => {

@@ -90,6 +90,13 @@ class AgendaService {
                 "Solo puedes registrar la inasistencia de una cita programada cuyo turno ya terminó.");
     }
 
+    void registrarSatisfaccion(String token, int calificacion) {
+        if (!agenda.registrarSatisfaccion(token, calificacion)) {
+            throw new ResponseStatusException(HttpStatus.GONE,
+                    "Este enlace ya se usó, venció o no está disponible.");
+        }
+    }
+
     private void verificarEspecialidad(long especialidadId) {
         if (!agenda.existeEspecialidad(especialidadId)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Especialidad no encontrada.");

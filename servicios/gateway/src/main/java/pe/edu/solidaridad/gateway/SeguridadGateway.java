@@ -20,6 +20,7 @@ class SeguridadGateway {
                 .authorizeHttpRequests(reglas -> reglas
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/login").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/encuestas/satisfaccion").permitAll()
                         .requestMatchers("/api/v1/usuarios", "/api/v1/usuarios/**").hasAuthority("SCOPE_admin")
                         .requestMatchers(HttpMethod.GET, "/api/v1/reportes/citas", "/api/v1/reportes/citas/desglose")
                                 .hasAuthority("SCOPE_admin")

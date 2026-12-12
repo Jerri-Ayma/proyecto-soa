@@ -2,6 +2,7 @@ package pe.edu.solidaridad.notificaciones;
 
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Repository;
@@ -12,7 +13,7 @@ class Bandeja {
     enum Canal { CORREO, FARMACIA }
 
     record Mensaje(long id, long referenciaId, String destinatario, String asunto,
-                   String contenido, OffsetDateTime publicadoEn) {}
+                   String contenido, OffsetDateTime publicadoEn, UUID tokenEncuesta) {}
 
     private final JdbcClient db;
 
@@ -39,7 +40,7 @@ class Bandeja {
 
     List<Mensaje> ultimos(Canal canal) {
         return db.sql("""
-                SELECT id, referencia_id, destinatario, asunto, contenido, publicado_en
+                SELECT id, referencia_id, destinatario, asunto, contenido, publicado_en, token_encuesta
                 FROM notificaciones.mensajes
                 WHERE canal = :canal AND publicado_en IS NOT NULL
                 ORDER BY publicado_en DESC, id DESC
@@ -49,7 +50,7 @@ class Bandeja {
                 .query((rs, row) -> new Mensaje(
                         rs.getLong("id"), rs.getLong("referencia_id"), rs.getString("destinatario"),
                         rs.getString("asunto"), rs.getString("contenido"),
-                        rs.getObject("publicado_en", OffsetDateTime.class)))
+                        rs.getObject("publicado_en", OffsetDateTime.class), rs.getObject("token_encuesta", UUID.class)))
                 .list();
     }
 }

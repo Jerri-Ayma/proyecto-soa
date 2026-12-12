@@ -18,6 +18,7 @@ export type Cita = {
   id: number; pacienteId: number; especialidadId: number; inicio: string
   codigoReserva: string; estado: 'PROGRAMADA' | 'CANCELADA' | 'ATENDIDA' | 'NO_ASISTIO'; pagoRegistrado: boolean
   modalidad: Modalidad
+  satisfaccionRegistrada: boolean
 }
 export type IndicadoresCitas = {
   tasaCancelacion: number | null; tasaInasistencia: number | null; diasHastaAtencion: number | null
@@ -25,8 +26,12 @@ export type IndicadoresCitas = {
 }
 export type ResumenCitas = {
   programadas: number; atendidas: number; canceladas: number; inasistencias: number; indicadores: IndicadoresCitas
+  satisfaccion: SatisfaccionCitas
 }
-export type FilaReporteCitas = ResumenCitas & { especialidadId: number; especialidad: string; modalidad: Modalidad }
+export type SatisfaccionCitas = { promedio: number | null; respuestas: number }
+export type FilaReporteCitas = Omit<ResumenCitas, 'satisfaccion'> & {
+  especialidadId: number; especialidad: string; modalidad: Modalidad
+}
 export type ReporteCitas = { resumen: ResumenCitas; desglose: FilaReporteCitas[] }
 export type Usuario = { id: number; usuario: string; rol: Rol; activo: boolean }
 export type DatosConsulta = { motivo: string; sintomas: string | null; diagnostico: string; observaciones: string | null }
@@ -72,6 +77,7 @@ export type MensajeBandeja = {
   asunto: string
   contenido: string
   publicadoEn: string
+  tokenEncuesta: string | null
 }
 
 export class ApiError extends Error {
@@ -114,6 +120,10 @@ async function request<T>(path: string, options: {
 
 export function login(usuario: string, clave: string) {
   return request<Sesion>('/auth/login', { method: 'POST', body: { usuario, clave } })
+}
+
+export function responderEncuesta(token: string, calificacion: number) {
+  return request<void>('/encuestas/satisfaccion', { method: 'POST', body: { token, calificacion } })
 }
 
 export function api(token: string, onUnauthorized: () => void) {

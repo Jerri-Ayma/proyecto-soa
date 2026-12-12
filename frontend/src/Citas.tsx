@@ -93,7 +93,9 @@ export default function Citas({ api, paciente, abrirReserva, volver }: {
                 onClick={() => setCierre({ cita, accion: 'inasistencia' })}>
                 <UserRoundX size={17} aria-hidden />Marcar inasistencia
               </button>}
-            </div>}</td>
+            </div>}
+            {cita.satisfaccionRegistrada && <span className="text-sm text-muted">Calificación registrada</span>}
+            </td>
           </tr>)}</tbody>
         </table>
       </div> : <div className="vacio">

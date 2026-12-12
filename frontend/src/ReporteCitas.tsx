@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { CalendarCheck, CalendarDays, CalendarX, ChartColumn, Search, UserRoundX } from 'lucide-react'
-import { mensaje, nombreModalidad, type FilaReporteCitas, type IndicadoresCitas, type PortalApi, type ReporteCitas as DatosReporte } from './api'
+import { mensaje, nombreModalidad, type FilaReporteCitas, type PortalApi, type ReporteCitas as DatosReporte, type ResumenCitas } from './api'
 import { Encabezado } from './Encabezado'
 import { fechaCita, hoyEnLima } from './time'
 import { Aviso, Cargando } from './ui'
@@ -102,18 +102,19 @@ export default function ReporteCitas({ api }: { api: PortalApi }) {
               </div>
             )}
           </dl>
-          <Indicadores datos={resultado.resumen.indicadores} />
+          <Indicadores resumen={resultado.resumen} />
           <DesgloseCitas filas={resultado.desglose} />
         </section>}
   </>
 }
 
-function Indicadores({ datos }: { datos: IndicadoresCitas }) {
+function Indicadores({ resumen }: { resumen: ResumenCitas }) {
+  const { indicadores: datos, satisfaccion } = resumen
   return <section className="tarjeta" aria-labelledby="indicadores-citas">
     <div className="tarjeta-cabecera">
       <ChartColumn size={20} aria-hidden /><h3 id="indicadores-citas">Indicadores operativos</h3>
     </div>
-    <dl className="tarjeta-cuerpo grid gap-4 md:grid-cols-3">
+    <dl className="tarjeta-cuerpo grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
       {tasas.map(({ id, etiqueta, base }) => <div key={id} className="rounded-xl border border-linea bg-papel p-4">
         <dt className="text-sm font-semibold">{etiqueta}</dt>
         <dd className="mt-2 text-xl font-bold tabular-nums">{formatearTasa(datos[id])}</dd>
@@ -123,6 +124,15 @@ function Indicadores({ datos }: { datos: IndicadoresCitas }) {
         <dt className="text-sm font-semibold">Tiempo promedio hasta la atención</dt>
         <dd className="mt-2 text-xl font-bold tabular-nums">{formatearDias(datos.diasHastaAtencion)}</dd>
         <dd className="mt-1 text-xs text-muted">{muestra(datos.citasConTiempo)}</dd>
+      </div>
+      <div className="rounded-xl border border-linea bg-papel p-4">
+        <dt className="text-sm font-semibold">Satisfacción del paciente</dt>
+        <dd className="mt-2 text-xl font-bold tabular-nums">
+          {satisfaccion.promedio === null ? 'Sin datos' : decimal.format(satisfaccion.promedio) + ' de 5'}
+        </dd>
+        <dd className="mt-1 text-xs text-muted">
+          {numero.format(satisfaccion.respuestas)} {satisfaccion.respuestas === 1 ? 'respuesta' : 'respuestas'}
+        </dd>
       </div>
     </dl>
   </section>

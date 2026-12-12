@@ -48,6 +48,10 @@ export default function BandejaNotificaciones({ api, bandeja, verReceta }: {
             </div>
             <div className="bandeja-meta">
               <time dateTime={item.publicadoEn}>{fecha.format(new Date(item.publicadoEn))}</time>
+              {correo && item.tokenEncuesta && <a className="boton boton-secundario"
+                href={'/encuesta#' + encodeURIComponent(item.tokenEncuesta)} target="_blank" rel="noreferrer">
+                Responder encuesta
+              </a>}
               {verReceta && <button type="button" className="boton boton-secundario"
                 onClick={() => verReceta(item.referenciaId)}>Ver receta REC-{item.referenciaId}</button>}
             </div>

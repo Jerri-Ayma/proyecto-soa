@@ -71,7 +71,8 @@ class AgendaRepository {
                 FROM public.pacientes p
                 WHERE p.id = :pacienteId AND p.activo
                 FOR SHARE OF p
-                RETURNING id, paciente_id, especialidad_id, inicio, estado, pago_registrado, modalidad
+                RETURNING id, paciente_id, especialidad_id, inicio, estado, pago_registrado, modalidad,
+                          (calificacion_satisfaccion IS NOT NULL) AS satisfaccion_registrada
                 """)
                 .param("pacienteId", pacienteId)
                 .param("especialidadId", turno.especialidadId())
@@ -82,14 +83,16 @@ class AgendaRepository {
 
     Optional<Cita> porId(long id) {
         return jdbc.sql("""
-                SELECT id, paciente_id, especialidad_id, inicio, estado, pago_registrado, modalidad
+                SELECT id, paciente_id, especialidad_id, inicio, estado, pago_registrado, modalidad,
+                       (calificacion_satisfaccion IS NOT NULL) AS satisfaccion_registrada
                 FROM citas.reservas WHERE id = :id
                 """).param("id", id).query(Cita.class).optional();
     }
 
     List<Cita> porPaciente(long pacienteId) {
         return jdbc.sql("""
-                SELECT id, paciente_id, especialidad_id, inicio, estado, pago_registrado, modalidad
+                SELECT id, paciente_id, especialidad_id, inicio, estado, pago_registrado, modalidad,
+                       (calificacion_satisfaccion IS NOT NULL) AS satisfaccion_registrada
                 FROM citas.reservas WHERE paciente_id = :pacienteId ORDER BY inicio, id
                 """).param("pacienteId", pacienteId).query(Cita.class).list();
     }
@@ -104,7 +107,9 @@ class AgendaRepository {
                            count(*) FILTER (WHERE r.estado = 'CANCELADA') AS canceladas,
                            count(*) FILTER (WHERE r.estado = 'NO_ASISTIO') AS inasistencias,
                            count(d.dias) AS citas_con_tiempo,
-                           round(avg(d.dias), 2) AS dias_hasta_atencion
+                           round(avg(d.dias), 2) AS dias_hasta_atencion,
+                           count(r.calificacion_satisfaccion) AS respuestas,
+                           round(avg(r.calificacion_satisfaccion), 2) AS satisfaccion_promedio
                     FROM citas.reservas r JOIN citas.especialidades e ON e.id = r.especialidad_id
                     CROSS JOIN LATERAL (
                         SELECT CASE WHEN r.estado = 'ATENDIDA'
@@ -124,8 +129,10 @@ class AgendaRepository {
                     var indicadores = new IndicadoresCitas(rs.getBigDecimal("tasa_cancelacion"),
                             rs.getBigDecimal("tasa_inasistencia"), rs.getBigDecimal("dias_hasta_atencion"),
                             rs.getLong("citas_con_tiempo"));
+                    var satisfaccion = new ResumenCitas.Satisfaccion(rs.getBigDecimal("satisfaccion_promedio"),
+                            rs.getLong("respuestas"));
                     var resumen = new ResumenCitas(rs.getLong("programadas"), rs.getLong("atendidas"),
-                            rs.getLong("canceladas"), rs.getLong("inasistencias"), indicadores);
+                            rs.getLong("canceladas"), rs.getLong("inasistencias"), indicadores, satisfaccion);
                     return new ResultadoReporte(rs.getLong("especialidad_id"), rs.getString("especialidad"),
                             rs.getString("modalidad"), resumen);
                 }).list();
@@ -147,7 +154,8 @@ class AgendaRepository {
                 SET especialidad_id = :especialidadId, inicio = :inicio,
                     modalidad = COALESCE(:modalidad, modalidad)
                 WHERE id = :id AND estado = 'PROGRAMADA' AND inicio > :ahora AND NOT pago_registrado
-                RETURNING id, paciente_id, especialidad_id, inicio, estado, pago_registrado, modalidad
+                RETURNING id, paciente_id, especialidad_id, inicio, estado, pago_registrado, modalidad,
+                          (calificacion_satisfaccion IS NOT NULL) AS satisfaccion_registrada
                 """)
                 .param("id", id)
                 .param("especialidadId", nuevo.especialidadId())
@@ -169,5 +177,14 @@ class AgendaRepository {
                 UPDATE citas.reservas SET estado = 'NO_ASISTIO'
                 WHERE id = :id AND estado = 'PROGRAMADA' AND inicio <= :limite
                 """).param("id", id).param("limite", limite).update() == 1;
+    }
+
+    boolean registrarSatisfaccion(String token, int calificacion) {
+        return jdbc.sql("""
+                UPDATE citas.reservas SET calificacion_satisfaccion = :calificacion
+                WHERE encuesta_huella = sha256(convert_to(:token, 'UTF8'))
+                  AND encuesta_vence_en > clock_timestamp()
+                  AND estado = 'ATENDIDA' AND calificacion_satisfaccion IS NULL
+                """).param("token", token).param("calificacion", calificacion).update() == 1;
     }
 }

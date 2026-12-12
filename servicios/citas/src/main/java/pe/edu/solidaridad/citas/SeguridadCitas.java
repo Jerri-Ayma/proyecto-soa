@@ -19,6 +19,7 @@ class SeguridadCitas {
                 .sessionManagement(sesiones -> sesiones.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(reglas -> reglas
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/encuestas/satisfaccion").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/reportes/citas", "/api/v1/reportes/citas/desglose")
                                 .hasAuthority("SCOPE_admin")
                         .requestMatchers(HttpMethod.GET, "/api/v1/citas", "/api/v1/citas/**", "/api/v1/especialidades")
