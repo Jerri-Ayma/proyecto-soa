@@ -211,37 +211,6 @@ paths:
         required: true
         schema: {type: string, format: date}
   /citas:
-    get:
-      operationId: consultarAgendaGeneral
-      summary: Consultar la agenda general de un día
-      description: Requiere el rol Recepción. La fecha se interpreta en hora de Lima. El resultado se ordena por hora e identificador.
-      parameters:
-        - { name: fecha, in: query, required: true, schema: { type: string, format: date } }
-        - { name: especialidadId, in: query, schema: { $ref: '#/components/schemas/Id' } }
-        - { name: estado, in: query, schema: { type: string, enum: [PROGRAMADA, ATENDIDA, CANCELADA, NO_ASISTIO] } }
-      responses:
-        '200':
-          description: Citas que coinciden con los filtros. Si no hay coincidencias, devuelve una lista vacía.
-          headers:
-            Cache-Control: { schema: { const: no-store } }
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  type: object
-                  required: [id, codigoReserva, paciente, especialidadId, especialidad, inicio, estado]
-                  properties:
-                    id: { $ref: '#/components/schemas/Id' }
-                    codigoReserva: { type: string }
-                    paciente: { type: string }
-                    especialidadId: { $ref: '#/components/schemas/Id' }
-                    especialidad: { type: string }
-                    inicio: { type: string, description: Fecha y hora local del turno. }
-                    estado: { type: string, enum: [PROGRAMADA, ATENDIDA, CANCELADA, NO_ASISTIO] }
-        '400': { description: Fecha ausente o filtros inválidos. }
-        '401': { description: Sesión ausente o inválida. }
-        '403': { description: Se requiere el rol Recepción. }
     post:
       summary: Reservar un turno
       responses:
@@ -369,8 +338,7 @@ paths:
         '403': {description: El rol no tiene permiso para realizar esta operación.}
         '404': {description: Recurso inexistente.}
         '409': {description: La operación es incompatible con el estado actual.}
-        '503': {description: No se pudo confirmar el resultado del registro. Actualiza la historia antes de repetir la solicitud.}
-      description: Requiere el rol Médico. Flowable invoca a Clínica para guardar la consulta y confirmar la atención.
+      description: 'Roles permitidos: Médico.'
       parameters:
       - name: pacienteId
         in: path
