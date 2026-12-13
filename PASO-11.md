@@ -56,6 +56,12 @@ Cada fila de la siguiente matriz corresponde a una lectura por el Gateway. El sc
 
 También verifica que Médico reciba **403** al intentar reservar una cita y que las cuentas temporales desactivadas reciban **401** al intentar iniciar una sesión nueva. La matriz comprueba el control de acceso de estas rutas en el entorno local.
 
+## JWT de acceso vencido
+
+En IntelliJ, abre `JwtVencidoTest.java` en `servicios/gateway/src/test/java/pe/edu/solidaridad/gateway` y ejecuta la clase desde el triángulo verde. Desde la raíz también puedes ejecutar el objetivo Maven con `mvn -f servicios/gateway/pom.xml "-Dtest=JwtVencidoTest" test`.
+
+La prueba arranca su propio Gateway y un emisor local en puertos libres. Envía dos JWT firmados por la misma clave a la misma ruta protegida. Espera **200** con el vigente y **401** con el vencido, y comprueba que solo el primero llegue al servicio simulado. Puedes ejecutarla con tu portal abierto.
+
 ## Rendimiento
 
 Se miden inicio de sesión, búsqueda por DNI, citas del paciente, historia clínica y consulta de receta en Farmacia. Se hacen dos solicitudes de calentamiento por operación, seguidas de **20 solicitudes secuenciales** por defecto. Puedes usar de 10 a 50 muestras.

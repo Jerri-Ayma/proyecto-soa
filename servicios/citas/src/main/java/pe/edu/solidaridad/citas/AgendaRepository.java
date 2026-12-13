@@ -201,7 +201,7 @@ class AgendaRepository {
     boolean registrarInasistencia(long id, LocalDateTime limite) {
         return jdbc.sql("""
                 UPDATE citas.reservas SET estado = 'NO_ASISTIO'
-                WHERE id = :id AND estado = 'PROGRAMADA' AND inicio <= :limite
+                WHERE id = :id AND estado = 'PROGRAMADA' AND inicio <= :limite AND anulacion_pendiente_id IS NULL
                 """).param("id", id).param("limite", limite).update() == 1;
     }
 

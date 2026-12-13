@@ -2,8 +2,8 @@ package pe.edu.solidaridad.citas;
 
 import java.time.Clock;
 import java.time.OffsetDateTime;
+import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import org.flowable.engine.ProcessEngine;
 import org.flowable.task.api.Task;
 import org.springframework.http.HttpStatus;
@@ -24,8 +24,10 @@ class ProcesosAtencion {
     private final FlujoEventos eventos;
     private final ProcessEngine motor;
     private final Clock reloj;
+    private final CompensarPago compensacion;
 
-    ProcesosAtencion(FlujoEventos eventos, ProcessEngine motor, Clock reloj) {
+    ProcesosAtencion(FlujoEventos eventos, ProcessEngine motor, Clock reloj, CompensarPago compensacion) {
+        this.compensacion = compensacion;
         this.eventos = eventos;
         this.motor = motor;
         this.reloj = reloj;
@@ -50,7 +52,7 @@ class ProcesosAtencion {
         if (tarea == null || !esperada.equals(tarea.getTaskDefinitionKey())) {
             throw new IllegalStateException("El motor no tiene la tarea " + esperada + " para " + codigo);
         }
-        completar(tarea, evento.tipo());
+        completar(tarea, evento);
         eventos.confirmar(evento.id());
         return true;
     }
@@ -86,17 +88,26 @@ class ProcesosAtencion {
         return motor.getTaskService().createTaskQuery().processInstanceBusinessKey(codigo).singleResult();
     }
 
-    private void completar(Task tarea, Tipo tipo) {
-        boolean anulado = tipo == Tipo.PAGO_ANULADO;
-        if (anulado && motor.getRepositoryService().getBpmnModel(tarea.getProcessDefinitionId())
-                .getFlowElement("decisionMedica") == null) {
-            // Reabre Caja también en instancias iniciadas con el modelo anterior.
-            motor.getRuntimeService().createChangeActivityStateBuilder().processInstanceId(tarea.getProcessInstanceId())
-                    .moveExecutionToActivityId(tarea.getExecutionId(), "caja").changeState();
-        } else {
-            motor.getTaskService().complete(tarea.getId(), Map.of(
-                    "pagoConfirmado", tipo == Tipo.PAGADA, "pagoAnulado", anulado));
+    private void completar(Task tarea, Evento evento) {
+        boolean anulado = evento.tipo() == Tipo.PAGO_ANULADO;
+        var variables = new HashMap<String, Object>();
+        variables.put("pagoConfirmado", evento.tipo() == Tipo.PAGADA);
+        variables.put("pagoAnulado", anulado);
+        if (anulado) {
+            var modelo = motor.getRepositoryService().getBpmnModel(tarea.getProcessDefinitionId());
+            if (modelo.getFlowElement("compensarAnulacion") == null) {
+                compensacion.aplicar(evento);
+                if (modelo.getFlowElement("decisionMedica") == null) {
+                    motor.getRuntimeService().createChangeActivityStateBuilder()
+                            .processInstanceId(tarea.getProcessInstanceId())
+                            .moveExecutionToActivityId(tarea.getExecutionId(), "caja").changeState();
+                    return;
+                }
+            } else {
+                variables.put("eventoAnulacion", evento.id());
+            }
         }
+        motor.getTaskService().complete(tarea.getId(), variables);
     }
 
     private static String codigoReserva(long id) {

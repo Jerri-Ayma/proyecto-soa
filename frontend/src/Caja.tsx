@@ -86,7 +86,8 @@ function Cobros({ api, citaId, seleccionar, verComprobante, revision }: {
     </section>
     {noticia && <Aviso exito>{noticia}</Aviso>}
     {carga.pendiente ? <Cargando texto="Consultando cita…" /> : carga.error ? <Aviso>{carga.error}</Aviso> :
-      datos && <DetalleCobro {...datos} cobrar={() => setCobrando(datos.cita)} verComprobante={verComprobante} />}
+      datos && <DetalleCobro {...datos} cobrar={() => setCobrando(datos.cita)} verComprobante={verComprobante}
+        actualizar={() => recargar(n => n + 1)} />}
     {cobrando && <EditorCobro api={api} cita={cobrando}
       cerrar={() => { setCobrando(null); recargar(n => n + 1) }}
       pagado={pago => {
@@ -98,15 +99,16 @@ function Cobros({ api, citaId, seleccionar, verComprobante, revision }: {
   </div>
 }
 
-function DetalleCobro({ cita, comprobante, cobrar, verComprobante }: {
+function DetalleCobro({ cita, comprobante, cobrar, verComprobante, actualizar }: {
   cita: CitaCaja; comprobante: Comprobante | null; cobrar: () => void; verComprobante: (id: number) => void
+  actualizar: () => void
 }) {
   const bloqueada = cita.estado === 'CANCELADA' || cita.estado === 'NO_ASISTIO'
   const importe = comprobante?.importe ?? cita.tarifa
   return <section className="tarjeta" aria-labelledby="resultado-caja">
     <div className="tarjeta-cabecera"><CircleDollarSign size={20} aria-hidden /><h2 id="resultado-caja">CITA-{cita.id}</h2>
       <span className={'estado ml-auto ' + (comprobante ? 'estado-atendido' : bloqueada ? 'estado-cancelado' : 'estado-activo')}>
-        {comprobante ? 'Pagada' : bloqueada ? estados[cita.estado] : 'Pendiente de pago'}
+        {comprobante ? 'Pagada' : cita.compensacionPendiente ? 'Anulación en proceso' : bloqueada ? estados[cita.estado] : 'Pendiente de pago'}
       </span>
     </div>
     <dl className="caja-datos">
@@ -119,6 +121,8 @@ function DetalleCobro({ cita, comprobante, cobrar, verComprobante }: {
         <strong>{importe === null ? 'Tarifa pendiente' : moneda.format(importe)}</strong></div>
       {comprobante ? <button type="button" className="boton boton-secundario" onClick={() => verComprobante(comprobante.id)}>
         <Receipt size={18} aria-hidden />Ver comprobante
+      </button> : cita.compensacionPendiente ? <button type="button" className="boton boton-secundario" onClick={actualizar}>
+        Actualizar cita
       </button> : !bloqueada && importe !== null ? <button type="button" className="boton boton-primario" onClick={cobrar}>
         <CircleDollarSign size={18} aria-hidden />Registrar pago
       </button> : <p className="text-sm text-muted">{bloqueada ? 'Esta cita no admite pagos.' : 'Falta configurar la tarifa de esta especialidad.'}</p>}

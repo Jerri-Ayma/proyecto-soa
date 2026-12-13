@@ -101,7 +101,7 @@ export type RecetaFarmacia = {
 }
 export type CitaCaja = {
   id: number; paciente: string; dni: string; especialidadId: number; especialidad: string
-  inicio: string; estado: Cita['estado']; tarifa: number | null
+  inicio: string; estado: Cita['estado']; tarifa: number | null; compensacionPendiente: boolean
 }
 export type MetodoPago = 'EFECTIVO' | 'TARJETA' | 'TRANSFERENCIA'
 export type TipoComprobante = 'BOLETA' | 'FACTURA'

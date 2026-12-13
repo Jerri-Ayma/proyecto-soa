@@ -8,6 +8,8 @@ flowchart LR
     C -->|Pago confirmado| M["Médico · registrar consulta"]
     C -->|Cancelación o inasistencia| F["Proceso cerrado"]
     M -->|Atención o inasistencia| F
+    M -->|Anulación del comprobante| A["Flowable confirma con Caja y compensa el pago"]
+    A --> C
 ```
 
 Cada cambio confirmado de la cita deja un evento en PostgreSQL. Citas aplica los eventos pendientes en orden, dentro de la misma transacción que actualiza el motor. Si falla la actualización, el evento sigue pendiente para reintentarse. El motor usa el código de la cita como clave de seguimiento.

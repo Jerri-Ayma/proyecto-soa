@@ -11,7 +11,7 @@ paths:
     patch:
       operationId: anularComprobante
       summary: Anular un comprobante de una cita programada
-      description: Requiere el rol Caja. El comprobante conserva su código y la cita queda pendiente de pago.
+      description: Requiere el rol Caja. El comprobante conserva su código. Flowable confirma la anulación con Caja y devuelve la cita a pendiente de pago.
       parameters:
         - $ref: '#/components/parameters/ComprobanteId'
       requestBody:

@@ -3,6 +3,7 @@ package pe.edu.solidaridad.caja;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -18,7 +19,8 @@ class CajaService {
         this.caja = caja;
     }
 
-    VistaCita consultar(long citaId) {
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public VistaCita consultar(long citaId) {
         return new VistaCita(cita(citaId), caja.porCita(citaId).orElse(null));
     }
 
@@ -34,8 +36,11 @@ class CajaService {
     @Transactional
     public Comprobante cobrar(long citaId, NuevoPago pago, String usuario) {
         if (!caja.bloquearCita(citaId)) throw citaNoEncontrada();
-        if (caja.porCita(citaId).isPresent()) throw yaPagada();
         CitaCaja cita = cita(citaId);
+        if (cita.compensacionPendiente()) {
+            throw conflicto("La anulación todavía se está procesando. Actualiza la cita antes de volver a cobrar.");
+        }
+        if (caja.porCita(citaId).isPresent()) throw yaPagada();
         if (!"PROGRAMADA".equals(cita.estado()) && !"ATENDIDA".equals(cita.estado())) {
             throw conflicto("Solo se pueden cobrar citas programadas o atendidas.");
         }

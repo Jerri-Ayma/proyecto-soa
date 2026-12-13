@@ -245,10 +245,13 @@ try {
     $vueltaACaja = Esperar-Proceso $rutaProceso $sesiones.ADMIN 'caja' ''
     Confirmar ($vueltaACaja.instanciaId -eq $procesoCita.instanciaId) 'La misma instancia de atencion debe volver a Caja.'
     $pendientePago = (Invoke-Prueba GET $rutaCaja 200 -Token $sesiones.CAJA).Datos
-    Confirmar ($null -eq $pendientePago.comprobante) 'La cita anulada sigue mostrando un comprobante vigente.'
+    Confirmar ($null -eq $pendientePago.comprobante -and $pendientePago.cita.compensacionPendiente -eq $false) 'La compensacion de la cita no se completo.'
     Invoke-Prueba POST "$historia/consultas" 409 -Token $sesiones.MEDICO -Cuerpo $consultaDatos | Out-Null
     $nuevoPago = (Invoke-Prueba POST "$rutaCaja/pagos" 201 -Token $sesiones.CAJA -Cuerpo $pago).Datos
     Confirmar ($nuevoPago.codigo -ne $comprobante.codigo) 'El nuevo cobro debe emitir otro comprobante.'
+    Invoke-Prueba PATCH $rutaAnulacion 409 -Token $sesiones.CAJA -Cuerpo $motivo | Out-Null
+    $vigente = (Invoke-Prueba GET $rutaCaja 200 -Token $sesiones.CAJA).Datos
+    Confirmar ($vigente.comprobante.id -eq $nuevoPago.id -and $vigente.cita.compensacionPendiente -eq $false) 'Repetir la anulacion afecto un cobro posterior.'
     Esperar-Proceso $rutaProceso $sesiones.ADMIN 'medico' '' | Out-Null
 
     $consulta = (Invoke-Prueba POST "$historia/consultas" 201 -Token $sesiones.MEDICO -Cuerpo $consultaDatos).Datos
