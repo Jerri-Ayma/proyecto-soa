@@ -10,6 +10,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -46,5 +47,12 @@ class CajaController {
     @GetMapping("/comprobantes")
     ResponseEntity<List<Comprobante>> recientes() {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(caja.recientes());
+    }
+
+    @PatchMapping("/comprobantes/{id}/anulacion")
+    ResponseEntity<Comprobante> anular(@PathVariable("id") @Positive long id,
+            @RequestBody @Valid NuevaAnulacion datos, @AuthenticationPrincipal Jwt jwt) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .body(caja.anular(id, datos.motivo(), jwt.getSubject()));
     }
 }

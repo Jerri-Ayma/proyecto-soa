@@ -47,6 +47,17 @@ class CajaService {
         return caja.guardar(cita, pago, usuario).orElseThrow(CajaService::yaPagada);
     }
 
+    @Transactional
+    public Comprobante anular(long id, String motivo, String usuario) {
+        long citaId = comprobante(id).citaId();
+        if (!caja.bloquearCita(citaId)) throw citaNoEncontrada();
+        if (!"PROGRAMADA".equals(cita(citaId).estado())) {
+            throw conflicto("Solo se pueden anular comprobantes de citas programadas.");
+        }
+        return caja.anular(id, motivo.strip(), usuario)
+                .orElseThrow(() -> conflicto("Este comprobante ya está anulado."));
+    }
+
     private CitaCaja cita(long id) {
         return caja.cita(id).orElseThrow(CajaService::citaNoEncontrada);
     }

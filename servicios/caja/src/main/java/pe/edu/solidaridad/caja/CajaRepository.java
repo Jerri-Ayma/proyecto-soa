@@ -12,13 +12,19 @@ import org.springframework.stereotype.Repository;
 class CajaRepository {
 
     private static final String COLUMNAS = """
-            id, cita_id, paciente, dni, especialidad, inicio_cita, importe, metodo, tipo, usuario, registrado_en
+            id, cita_id, paciente, dni, especialidad, inicio_cita, importe, metodo, tipo, usuario, registrado_en,
+            anulado_en, anulado_por, motivo_anulacion,
+            (anulado_en IS NULL AND EXISTS (
+                SELECT 1 FROM citas.reservas r WHERE r.id = caja.pagos.cita_id AND r.estado = 'PROGRAMADA'
+            )) AS anulable
             """;
     private static final RowMapper<Comprobante> MAPA = (rs, fila) -> new Comprobante(
             rs.getLong("id"), rs.getLong("cita_id"), rs.getString("paciente"), rs.getString("dni"),
             rs.getString("especialidad"), rs.getObject("inicio_cita", LocalDateTime.class), rs.getBigDecimal("importe"),
             Comprobante.Metodo.valueOf(rs.getString("metodo")), Comprobante.Tipo.valueOf(rs.getString("tipo")),
-            rs.getString("usuario"), rs.getObject("registrado_en", OffsetDateTime.class));
+            rs.getString("usuario"), rs.getObject("registrado_en", OffsetDateTime.class),
+            rs.getObject("anulado_en", OffsetDateTime.class), rs.getString("anulado_por"),
+            rs.getString("motivo_anulacion"), rs.getBoolean("anulable"));
 
     private final JdbcClient jdbc;
 
@@ -44,7 +50,7 @@ class CajaRepository {
     }
 
     Optional<Comprobante> porCita(long id) {
-        return jdbc.sql("SELECT " + COLUMNAS + "FROM caja.pagos WHERE cita_id = :id")
+        return jdbc.sql("SELECT " + COLUMNAS + "FROM caja.pagos WHERE cita_id = :id AND anulado_en IS NULL")
                 .param("id", id).query(MAPA).optional();
     }
 
@@ -62,12 +68,21 @@ class CajaRepository {
         return jdbc.sql("""
                 INSERT INTO caja.pagos (cita_id, paciente, dni, especialidad, inicio_cita, importe, metodo, tipo, usuario)
                 VALUES (:citaId, :paciente, :dni, :especialidad, :inicio, :importe, :metodo, :tipo, :usuario)
-                ON CONFLICT (cita_id) DO NOTHING
+                ON CONFLICT (cita_id) WHERE anulado_en IS NULL DO NOTHING
                 RETURNING
                 """ + COLUMNAS)
                 .param("citaId", cita.id()).param("paciente", cita.paciente()).param("dni", cita.dni())
                 .param("especialidad", cita.especialidad()).param("inicio", cita.inicio()).param("importe", cita.tarifa())
                 .param("metodo", pago.metodo().name()).param("tipo", pago.tipo().name()).param("usuario", usuario)
+                .query(MAPA).optional();
+    }
+
+    Optional<Comprobante> anular(long id, String motivo, String usuario) {
+        return jdbc.sql("""
+                UPDATE caja.pagos SET anulado_en = clock_timestamp(), anulado_por = :usuario, motivo_anulacion = :motivo
+                WHERE id = :id AND anulado_en IS NULL
+                RETURNING
+                """ + COLUMNAS).param("id", id).param("motivo", motivo).param("usuario", usuario)
                 .query(MAPA).optional();
     }
 }

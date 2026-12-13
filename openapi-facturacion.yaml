@@ -1,0 +1,85 @@
+openapi: 3.1.0
+info:
+  title: Policlínico Solidaridad - Facturación de demostración
+  version: 1.0.0
+servers:
+  - url: http://127.0.0.1:8090/api/v1
+security:
+  - BearerAuth: []
+paths:
+  /caja/comprobantes/{id}/anulacion:
+    patch:
+      operationId: anularComprobante
+      summary: Anular un comprobante de una cita programada
+      description: Requiere el rol Caja. El comprobante conserva su código y la cita queda pendiente de pago.
+      parameters:
+        - $ref: '#/components/parameters/ComprobanteId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [motivo]
+              properties:
+                motivo: { type: string, minLength: 1, maxLength: 250, pattern: '\S' }
+      responses:
+        '200':
+          description: Comprobante original con sus datos de anulación.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, citaId, codigo, estado, anulable, anuladoEn, anuladoPor, motivoAnulacion]
+                properties:
+                  id: { type: integer, format: int64 }
+                  citaId: { type: integer, format: int64 }
+                  codigo: { type: string, pattern: '^(BOL|FAC)-[0-9]+$' }
+                  estado: { const: ANULADO }
+                  anulable: { const: false }
+                  anuladoEn: { type: string, format: date-time }
+                  anuladoPor: { type: string }
+                  motivoAnulacion: { type: string }
+        '400': { description: Motivo o identificador inválido. }
+        '401': { description: Sesión ausente o inválida. }
+        '403': { description: Se requiere rol Caja. }
+        '404': { description: Comprobante inexistente. }
+        '409': { description: El comprobante ya fue anulado o la cita dejó de estar programada. }
+  /procesos/comprobantes/{id}:
+    get:
+      operationId: consultarProcesoFacturacion
+      summary: Consultar el proceso BPM de un comprobante
+      parameters:
+        - $ref: '#/components/parameters/ComprobanteId'
+      responses:
+        '200':
+          description: Estado de la facturación y tiempos por etapa.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [instanciaId, codigoComprobante, tareaActual, resultado, etapas]
+                properties:
+                  instanciaId: { type: string }
+                  codigoComprobante: { type: string }
+                  tareaActual: { enum: [liquidacion, null] }
+                  resultado: { enum: [VIGENTE, ANULADO, null] }
+                  etapas:
+                    type: array
+                    items:
+                      type: object
+                      required: [clave, iniciadaEn, finalizadaEn, duracionMs]
+                      properties:
+                        clave: { enum: [emision, liquidacion] }
+                        iniciadaEn: { type: [string, 'null'], format: date-time }
+                        finalizadaEn: { type: [string, 'null'], format: date-time }
+                        duracionMs: { type: [integer, 'null'], minimum: 0 }
+        '400': { description: Identificador inválido. }
+        '401': { description: Sesión ausente o inválida. }
+        '403': { description: Se requiere rol Administración. }
+        '404': { description: Proceso inexistente o todavía pendiente de sincronizar. }
+components:
+  securitySchemes:
+    BearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+  parameters:
+    ComprobanteId: { in: path, name: id, required: true, schema: { type: integer, format: int64, minimum: 1 } }

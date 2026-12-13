@@ -13,10 +13,12 @@ import org.springframework.web.bind.annotation.RestController;
 class ProcesosController {
     private final ProcesosAtencion procesos;
     private final ProcesosRegistro registros;
+    private final ProcesosFacturacion facturacion;
 
-    ProcesosController(ProcesosAtencion procesos, ProcesosRegistro registros) {
+    ProcesosController(ProcesosAtencion procesos, ProcesosRegistro registros, ProcesosFacturacion facturacion) {
         this.procesos = procesos;
         this.registros = registros;
+        this.facturacion = facturacion;
     }
 
     @GetMapping("/citas/{id}")
@@ -27,5 +29,10 @@ class ProcesosController {
     @GetMapping("/pacientes/{id}")
     ResponseEntity<ProcesosRegistro.Seguimiento> registro(@PathVariable("id") @Positive long id) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(registros.consultar(id));
+    }
+
+    @GetMapping("/comprobantes/{id}")
+    ResponseEntity<ProcesosFacturacion.Seguimiento> facturacion(@PathVariable("id") @Positive long id) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(facturacion.consultar(id));
     }
 }

@@ -34,7 +34,7 @@ export type FilaReporteCitas = Omit<ResumenCitas, 'satisfaccion'> & {
 }
 export type ReporteCitas = { resumen: ResumenCitas; desglose: FilaReporteCitas[] }
 export type EtapaProceso = {
-  clave: 'recepcion' | 'caja' | 'medico' | 'registro' | 'confirmacion'
+  clave: 'recepcion' | 'caja' | 'medico' | 'registro' | 'confirmacion' | 'emision' | 'liquidacion'
   iniciadaEn: string | null; finalizadaEn: string | null; duracionMs: number | null
 }
 export type SeguimientoAtencion = {
@@ -45,6 +45,10 @@ export type SeguimientoAtencion = {
 export type SeguimientoRegistro = Omit<SeguimientoAtencion, 'codigoReserva' | 'resultado'> & {
   codigoFicha: string
   resultado: 'CONFIRMACION_PUBLICADA' | 'CONFIRMACION_RETIRADA' | 'SIN_CORREO_DE_PRUEBA' | null
+}
+export type SeguimientoFacturacion = Omit<SeguimientoAtencion, 'codigoReserva' | 'resultado'> & {
+  codigoComprobante: string
+  resultado: 'VIGENTE' | 'ANULADO' | null
 }
 export type MedicionAdmision = { muestras: number; promedioMs: number | null }
 export type IndicadoresAdmision = { registro: MedicionAdmision; agendamiento: MedicionAdmision }
@@ -101,6 +105,8 @@ export type Comprobante = {
   id: number; codigo: string; citaId: number; paciente: string; dni: string; especialidad: string
   inicioCita: string; importe: number; moneda: 'PEN'; metodo: MetodoPago; tipo: TipoComprobante
   usuario: string; registradoEn: string
+  estado: 'VIGENTE' | 'ANULADO'; anulable: boolean
+  anuladoEn: string | null; anuladoPor: string | null; motivoAnulacion: string | null
 }
 
 export type MensajeBandeja = {
@@ -184,6 +190,8 @@ export function api(token: string, onUnauthorized: () => void) {
       run<SeguimientoAtencion>('/procesos/citas/' + encodeURIComponent(citaId), { signal }),
     procesoRegistro: (pacienteId: string, signal?: AbortSignal) =>
       run<SeguimientoRegistro>('/procesos/pacientes/' + encodeURIComponent(pacienteId), { signal }),
+    procesoFacturacion: (id: string, signal?: AbortSignal) =>
+      run<SeguimientoFacturacion>('/procesos/comprobantes/' + encodeURIComponent(id), { signal }),
     disponibilidad: (especialidadId: number, fecha: string, signal?: AbortSignal) =>
       run<string[]>('/citas/disponibilidad?' + new URLSearchParams({ especialidadId: String(especialidadId), fecha }), { signal }),
     reservar: (pacienteId: number, turno: Turno) =>
@@ -239,6 +247,8 @@ export function api(token: string, onUnauthorized: () => void) {
         },
       }),
     comprobanteCaja: (id: number, signal?: AbortSignal) => run<Comprobante>('/caja/comprobantes/' + id, { signal }),
+    anularComprobante: (id: number, motivo: string) =>
+      run<Comprobante>(`/caja/comprobantes/${id}/anulacion`, { method: 'PATCH', body: { motivo } }),
     comprobantesCaja: (signal?: AbortSignal) => run<Comprobante[]>('/caja/comprobantes', { signal }),
     notificaciones: (bandeja: 'correos' | 'farmacia', signal?: AbortSignal) =>
       run<MensajeBandeja[]>('/notificaciones/' + bandeja, { signal }),

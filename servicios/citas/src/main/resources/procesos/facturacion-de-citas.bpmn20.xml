@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
+             xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+             targetNamespace="urn:solidaridad:procesos">
+    <process id="facturacionCitas" name="Facturación de citas" isExecutable="true">
+        <startEvent id="inicio"/>
+        <userTask id="emision" name="Emitir comprobante"/>
+        <receiveTask id="liquidacion" name="Esperar cierre de la cita o anulación"/>
+        <exclusiveGateway id="decidirCierre" default="guardarVigente"/>
+        <endEvent id="vigente" name="Comprobante vigente"/>
+        <endEvent id="anulado" name="Comprobante anulado"/>
+        <sequenceFlow id="emitir" sourceRef="inicio" targetRef="emision"/>
+        <sequenceFlow id="esperarCierre" sourceRef="emision" targetRef="liquidacion"/>
+        <sequenceFlow id="evaluarCierre" sourceRef="liquidacion" targetRef="decidirCierre"/>
+        <sequenceFlow id="guardarVigente" sourceRef="decidirCierre" targetRef="vigente"/>
+        <sequenceFlow id="guardarAnulacion" sourceRef="decidirCierre" targetRef="anulado">
+            <conditionExpression xsi:type="tFormalExpression">${anulado}</conditionExpression>
+        </sequenceFlow>
+    </process>
+</definitions>

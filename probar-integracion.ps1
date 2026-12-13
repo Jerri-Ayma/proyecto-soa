@@ -205,10 +205,31 @@ try {
     $procesoPagado = Esperar-Proceso $rutaProceso $sesiones.ADMIN 'medico' ''
     Confirmar ($procesoPagado.instanciaId -eq $procesoCita.instanciaId) 'El pago debe avanzar la misma instancia BPM.'
 
+    $rutaFactura = "/procesos/comprobantes/$($comprobante.id)"
+    $facturaEmitida = Esperar-Proceso $rutaFactura $sesiones.ADMIN 'liquidacion' ''
+    $motivo = @{ motivo = 'Anulacion de prueba integral' }
+    $rutaAnulacion = "/caja/comprobantes/$($comprobante.id)/anulacion"
+    Invoke-Prueba PATCH $rutaAnulacion 403 -Token $recepcion -Cuerpo $motivo | Out-Null
+    $anulado = (Invoke-Prueba PATCH $rutaAnulacion 200 -Token $sesiones.CAJA -Cuerpo $motivo).Datos
+    Confirmar ($anulado.estado -eq 'ANULADO' -and $anulado.codigo -eq $comprobante.codigo -and
+        $anulado.anuladoPor -and $anulado.anuladoEn -and $anulado.motivoAnulacion -eq $motivo.motivo) 'La anulacion no conserva su trazabilidad.'
+    $facturaAnulada = Esperar-Proceso $rutaFactura $sesiones.ADMIN '' 'ANULADO'
+    Confirmar ($facturaEmitida.instanciaId -eq $facturaAnulada.instanciaId) 'La anulacion debe cerrar la misma instancia de facturacion.'
+    $vueltaACaja = Esperar-Proceso $rutaProceso $sesiones.ADMIN 'caja' ''
+    Confirmar ($vueltaACaja.instanciaId -eq $procesoCita.instanciaId) 'La misma instancia de atencion debe volver a Caja.'
+    $pendientePago = (Invoke-Prueba GET $rutaCaja 200 -Token $sesiones.CAJA).Datos
+    Confirmar ($null -eq $pendientePago.comprobante) 'La cita anulada sigue mostrando un comprobante vigente.'
+    Invoke-Prueba POST "$historia/consultas" 409 -Token $sesiones.MEDICO -Cuerpo $consultaDatos | Out-Null
+    $nuevoPago = (Invoke-Prueba POST "$rutaCaja/pagos" 201 -Token $sesiones.CAJA -Cuerpo $pago).Datos
+    Confirmar ($nuevoPago.codigo -ne $comprobante.codigo) 'El nuevo cobro debe emitir otro comprobante.'
+    Esperar-Proceso $rutaProceso $sesiones.ADMIN 'medico' '' | Out-Null
+
     $consulta = (Invoke-Prueba POST "$historia/consultas" 201 -Token $sesiones.MEDICO -Cuerpo $consultaDatos).Datos
     $procesoAtendido = Esperar-Proceso $rutaProceso $sesiones.ADMIN '' 'ATENDIDA'
     Confirmar ($procesoAtendido.instanciaId -eq $procesoCita.instanciaId -and
         @($procesoAtendido.etapas | Where-Object { $_.iniciadaEn -and $_.finalizadaEn -and $null -ne $_.duracionMs }).Count -eq 3) 'La atencion no cerro las tres etapas.'
+    Esperar-Proceso "/procesos/comprobantes/$($nuevoPago.id)" $sesiones.ADMIN '' 'VIGENTE' | Out-Null
+    Invoke-Prueba PATCH "/caja/comprobantes/$($nuevoPago.id)/anulacion" 409 -Token $sesiones.CAJA -Cuerpo $motivo | Out-Null
     $agenda = "/citas/paciente/$($paciente.id)"
     $detalleConsulta = "$historia/consultas/$($consulta.id)"
     $atendida = (Invoke-Prueba GET $agenda 200 -Token $recepcion).Datos | Where-Object id -eq $cita.id

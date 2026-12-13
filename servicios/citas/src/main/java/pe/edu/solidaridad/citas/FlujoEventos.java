@@ -8,7 +8,7 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 class FlujoEventos {
-    enum Tipo { RESERVADA, PAGADA, ATENDIDA, CANCELADA, NO_ASISTIO }
+    enum Tipo { RESERVADA, PAGADA, PAGO_ANULADO, ATENDIDA, CANCELADA, NO_ASISTIO }
 
     record Evento(long id, long citaId, Tipo tipo, OffsetDateTime ocurridaEn, OffsetDateTime recepcionIniciadaEn) {}
 

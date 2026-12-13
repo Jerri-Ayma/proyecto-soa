@@ -22,7 +22,8 @@ class SeguridadGateway {
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/login").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/encuestas/satisfaccion").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/monitoreo").hasAuthority("SCOPE_admin")
-                        .requestMatchers(HttpMethod.GET, "/api/v1/procesos/citas/{id}", "/api/v1/procesos/pacientes/{id}")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/procesos/citas/{id}", "/api/v1/procesos/pacientes/{id}",
+                                "/api/v1/procesos/comprobantes/{id}")
                                 .hasAuthority("SCOPE_admin")
                         .requestMatchers("/api/v1/usuarios", "/api/v1/usuarios/**").hasAuthority("SCOPE_admin")
                         .requestMatchers(HttpMethod.GET, "/api/v1/reportes/citas", "/api/v1/reportes/citas/desglose", "/api/v1/reportes/admision")

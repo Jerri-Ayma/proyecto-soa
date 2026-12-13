@@ -7,10 +7,12 @@ import org.springframework.stereotype.Component;
 class SincronizacionBpm {
     private final ProcesosAtencion procesos;
     private final ProcesosRegistro registros;
+    private final ProcesosFacturacion facturacion;
 
-    SincronizacionBpm(ProcesosAtencion procesos, ProcesosRegistro registros) {
+    SincronizacionBpm(ProcesosAtencion procesos, ProcesosRegistro registros, ProcesosFacturacion facturacion) {
         this.procesos = procesos;
         this.registros = registros;
+        this.facturacion = facturacion;
     }
 
     @Scheduled(fixedDelay = 1000)
@@ -24,6 +26,13 @@ class SincronizacionBpm {
     void procesarRegistros() {
         for (int numero = 0; numero < 20; numero++) {
             if (!registros.aplicarSiguiente()) return;
+        }
+    }
+
+    @Scheduled(fixedDelay = 1000)
+    void procesarFacturacion() {
+        for (int numero = 0; numero < 20; numero++) {
+            if (!facturacion.aplicarSiguiente()) return;
         }
     }
 }

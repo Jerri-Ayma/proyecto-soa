@@ -44,13 +44,13 @@ class ProcesosAtencion {
         String esperada = switch (evento.tipo()) {
             case RESERVADA -> "recepcion";
             case PAGADA, CANCELADA -> "caja";
-            case ATENDIDA -> "medico";
+            case ATENDIDA, PAGO_ANULADO -> "medico";
             case NO_ASISTIO -> tarea != null && "medico".equals(tarea.getTaskDefinitionKey()) ? "medico" : "caja";
         };
         if (tarea == null || !esperada.equals(tarea.getTaskDefinitionKey())) {
             throw new IllegalStateException("El motor no tiene la tarea " + esperada + " para " + codigo);
         }
-        motor.getTaskService().complete(tarea.getId(), Map.of("pagoConfirmado", evento.tipo() == Tipo.PAGADA));
+        completar(tarea, evento.tipo());
         eventos.confirmar(evento.id());
         return true;
     }
@@ -65,8 +65,11 @@ class ProcesosAtencion {
         }
         List<Evento> aplicados = eventos.aplicados(citaId);
         Evento reserva = aplicados.getFirst();
-        OffsetDateTime pago = aplicados.stream().filter(e -> e.tipo() == Tipo.PAGADA)
-                .map(Evento::ocurridaEn).findFirst().orElse(null);
+        OffsetDateTime pago = aplicados.reversed().stream()
+                .filter(e -> e.tipo() == Tipo.PAGADA || e.tipo() == Tipo.PAGO_ANULADO)
+                .findFirst().filter(e -> e.tipo() == Tipo.PAGADA).map(Evento::ocurridaEn).orElse(null);
+        OffsetDateTime inicioCaja = aplicados.reversed().stream().filter(e -> e.tipo() == Tipo.PAGO_ANULADO)
+                .map(Evento::ocurridaEn).findFirst().orElse(reserva.ocurridaEn());
         Evento ultimo = aplicados.getLast();
         OffsetDateTime cierre = instancia.getEndTime() == null ? null : ultimo.ocurridaEn();
         Task tarea = tareaActiva(codigo);
@@ -74,13 +77,26 @@ class ProcesosAtencion {
         return new Seguimiento(instancia.getId(), codigo, tarea == null ? null : tarea.getTaskDefinitionKey(),
                 cierre == null ? null : ultimo.tipo().name(), List.of(
                     EtapaProceso.medir("recepcion", reserva.recepcionIniciadaEn(), reserva.ocurridaEn(), ahora),
-                    EtapaProceso.medir("caja", reserva.ocurridaEn(), pago == null ? cierre : pago, ahora),
+                    EtapaProceso.medir("caja", inicioCaja, pago == null ? cierre : pago, ahora),
                     EtapaProceso.medir("medico", pago, pago == null ? null : cierre, ahora)
                 ));
     }
 
     private Task tareaActiva(String codigo) {
         return motor.getTaskService().createTaskQuery().processInstanceBusinessKey(codigo).singleResult();
+    }
+
+    private void completar(Task tarea, Tipo tipo) {
+        boolean anulado = tipo == Tipo.PAGO_ANULADO;
+        if (anulado && motor.getRepositoryService().getBpmnModel(tarea.getProcessDefinitionId())
+                .getFlowElement("decisionMedica") == null) {
+            // Reabre Caja también en instancias iniciadas con el modelo anterior.
+            motor.getRuntimeService().createChangeActivityStateBuilder().processInstanceId(tarea.getProcessInstanceId())
+                    .moveExecutionToActivityId(tarea.getExecutionId(), "caja").changeState();
+        } else {
+            motor.getTaskService().complete(tarea.getId(), Map.of(
+                    "pagoConfirmado", tipo == Tipo.PAGADA, "pagoAnulado", anulado));
+        }
     }
 
     private static String codigoReserva(long id) {

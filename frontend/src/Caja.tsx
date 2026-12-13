@@ -17,6 +17,7 @@ export default function Caja({ api }: { api: PortalApi }) {
   const [vista, setVista] = useState<'cobros' | 'comprobantes'>('cobros')
   const [citaId, setCitaId] = useState('')
   const [comprobanteId, setComprobanteId] = useState<number | null>(null)
+  const [revision, actualizar] = useState(0)
   return <>
     <Encabezado titulo="Caja" descripcion="Registra pagos de prueba y consulta sus comprobantes." />
     <div className="filtros farmacia-secciones" role="group" aria-label="Secciones de caja">
@@ -24,14 +25,16 @@ export default function Caja({ api }: { api: PortalApi }) {
       <button type="button" aria-pressed={vista === 'comprobantes'} onClick={() => setVista('comprobantes')}>Comprobantes</button>
     </div>
     {vista === 'cobros'
-      ? <Cobros api={api} citaId={citaId} seleccionar={setCitaId} verComprobante={setComprobanteId} />
-      : <Historial api={api} verComprobante={setComprobanteId} />}
-    {comprobanteId !== null && <VerComprobante id={comprobanteId} api={api} cerrar={() => setComprobanteId(null)} />}
+      ? <Cobros api={api} citaId={citaId} seleccionar={setCitaId} verComprobante={setComprobanteId} revision={revision} />
+      : <Historial api={api} verComprobante={setComprobanteId} revision={revision} />}
+    {comprobanteId !== null && <VerComprobante id={comprobanteId} api={api} cerrar={() => setComprobanteId(null)}
+      actualizada={() => actualizar(n => n + 1)} />}
   </>
 }
 
-function Cobros({ api, citaId, seleccionar, verComprobante }: {
+function Cobros({ api, citaId, seleccionar, verComprobante, revision }: {
   api: PortalApi; citaId: string; seleccionar: (id: string) => void; verComprobante: (id: number) => void
+  revision: number
 }) {
   const [codigo, setCodigo] = useState(citaId ? 'CITA-' + citaId : '')
   const [datos, setDatos] = useState<{ cita: CitaCaja; comprobante: Comprobante | null } | null>(null)
@@ -53,7 +56,9 @@ function Cobros({ api, citaId, seleccionar, verComprobante }: {
       if (!controller.signal.aborted) setCarga({ pendiente: false, error: mensaje(error) })
     })
     return () => controller.abort()
-  }, [api, citaId, version])
+  }, [api, citaId, version, revision])
+
+  useEffect(() => { setNoticia('') }, [revision])
 
   function buscar(e: FormEvent) {
     e.preventDefault()
@@ -165,7 +170,7 @@ function EditorCobro({ api, cita, cerrar, pagado }: {
   </Modal>
 }
 
-function Historial({ api, verComprobante }: { api: PortalApi; verComprobante: (id: number) => void }) {
+function Historial({ api, verComprobante, revision }: { api: PortalApi; verComprobante: (id: number) => void; revision: number }) {
   const [pagos, setPagos] = useState<Comprobante[] | null>(null)
   const [error, setError] = useState('')
   const [version, recargar] = useState(0)
@@ -178,7 +183,7 @@ function Historial({ api, verComprobante }: { api: PortalApi; verComprobante: (i
       if (!controller.signal.aborted) setError(mensaje(err))
     })
     return () => controller.abort()
-  }, [api, version])
+  }, [api, version, revision])
 
   return <section className="tarjeta" aria-labelledby="historial-caja">
     <div className="tarjeta-cabecera"><Receipt size={20} aria-hidden /><h2 id="historial-caja">Últimos comprobantes</h2></div>
@@ -186,12 +191,13 @@ function Historial({ api, verComprobante }: { api: PortalApi; verComprobante: (i
       <button type="button" className="boton boton-secundario" onClick={() => recargar(n => n + 1)}>Volver a cargar</button>
     </div> : !pagos ? <Cargando texto="Consultando comprobantes…" /> :
       pagos.length === 0 ? <div className="vacio"><h3>Todavía no hay comprobantes registrados</h3></div> :
-      <div className="tabla-scroll"><table className="tabla">
+      <div className="tabla-scroll relative"><table className="tabla">
         <thead><tr><th scope="col">Código</th><th scope="col">Cita</th><th scope="col">Fecha</th><th scope="col">Importe</th>
-          <th scope="col"><span className="sr-only">Acciones</span></th></tr></thead>
+          <th scope="col">Estado</th><th scope="col"><span className="sr-only">Acciones</span></th></tr></thead>
         <tbody>{pagos.map(pago => <tr key={pago.id}>
           <th scope="row">{pago.codigo}</th><td>CITA-{pago.citaId}</td>
           <td>{fechaPago.format(new Date(pago.registradoEn))}</td><td>{moneda.format(pago.importe)}</td>
+          <td><EstadoComprobante pago={pago} /></td>
           <td><button type="button" className="boton boton-secundario" aria-label={'Ver comprobante ' + pago.codigo}
             onClick={() => verComprobante(pago.id)}>Ver comprobante</button></td>
         </tr>)}</tbody>
@@ -199,9 +205,20 @@ function Historial({ api, verComprobante }: { api: PortalApi; verComprobante: (i
   </section>
 }
 
-function VerComprobante({ api, id, cerrar }: { api: PortalApi; id: number; cerrar: () => void }) {
+function EstadoComprobante({ pago }: { pago: Comprobante }) {
+  return pago.estado === 'ANULADO' ? <span className="estado estado-cancelado">Anulado</span>
+    : <span className="estado estado-activo">Vigente</span>
+}
+
+function VerComprobante({ api, id, cerrar, actualizada }: {
+  api: PortalApi; id: number; cerrar: () => void; actualizada: () => void
+}) {
   const [pago, setPago] = useState<Comprobante | null>(null)
   const [error, setError] = useState('')
+  const [confirmando, setConfirmando] = useState(false)
+  const [motivo, setMotivo] = useState('')
+  const [ocupado, setOcupado] = useState(false)
+  const [errorAnulacion, setErrorAnulacion] = useState('')
   useEffect(() => {
     const controller = new AbortController()
     api.comprobanteCaja(id, controller.signal)
@@ -210,7 +227,23 @@ function VerComprobante({ api, id, cerrar }: { api: PortalApi; id: number; cerra
     return () => controller.abort()
   }, [api, id])
 
-  return <Modal titulo="Comprobante de demostración" cerrar={cerrar}>
+  async function anular(e: FormEvent) {
+    e.preventDefault()
+    if (ocupado || !motivo.trim()) return
+    setErrorAnulacion('')
+    setOcupado(true)
+    try {
+      setPago(await api.anularComprobante(id, motivo.trim()))
+      setConfirmando(false)
+      actualizada()
+    } catch (err) {
+      setErrorAnulacion(mensaje(err))
+    } finally {
+      setOcupado(false)
+    }
+  }
+
+  return <Modal titulo="Comprobante de demostración" cerrar={cerrar} ocupado={ocupado}>
     <div className="modal-cuerpo">
       {error ? <Aviso>{error}</Aviso> : !pago ? <Cargando texto="Cargando comprobante…" /> :
         <>
@@ -218,14 +251,37 @@ function VerComprobante({ api, id, cerrar }: { api: PortalApi; id: number; cerra
             <div><strong>{pago.codigo}</strong><span>{tipos[pago.tipo]} de prueba</span></div>
             <strong>{moneda.format(pago.importe)}</strong>
           </div>
+          <div><EstadoComprobante pago={pago} /></div>
           <dl className="caja-datos comprobante-datos">
             <div><dt>Paciente</dt><dd>{pago.paciente}</dd><span>DNI {pago.dni}</span></div>
             <div><dt>Cita</dt><dd>CITA-{pago.citaId} · {pago.especialidad}</dd><span>{fechaCita(pago.inicioCita)} · {horaCita(pago.inicioCita)}</span></div>
             <div><dt>Método</dt><dd>{metodos[pago.metodo]}</dd></div>
             <div><dt>Registro</dt><dd>{fechaPago.format(new Date(pago.registradoEn))}</dd><span>Por {pago.usuario}</span></div>
           </dl>
+          {pago.anuladoEn && <dl className="caja-datos comprobante-datos">
+            <div><dt>Anulación</dt><dd>{fechaPago.format(new Date(pago.anuladoEn))}</dd><span>Por {pago.anuladoPor}</span></div>
+            <div><dt>Motivo</dt><dd className="break-words">{pago.motivoAnulacion}</dd></div>
+          </dl>}
         </>}
-      <div className="modal-acciones"><button type="button" className="boton boton-secundario" onClick={cerrar}>Cerrar</button></div>
+      {confirmando ? <form className="space-y-3" onSubmit={anular}>
+        <p className="text-sm text-muted">La cita volverá a quedar pendiente de pago.</p>
+        <label className="campo"><span>Motivo de anulación</span>
+          <textarea required maxLength={250} value={motivo} disabled={ocupado}
+            onChange={e => { setMotivo(e.target.value); setErrorAnulacion('') }} autoFocus />
+        </label>
+        {errorAnulacion && <Aviso>{errorAnulacion}</Aviso>}
+        <div className="modal-acciones">
+          <button type="button" className="boton boton-secundario" disabled={ocupado}
+            onClick={() => { setErrorAnulacion(''); setConfirmando(false) }}>Volver</button>
+          <button className="boton boton-peligro" disabled={ocupado || !motivo.trim()}>
+            {ocupado ? 'Anulando…' : 'Confirmar anulación'}
+          </button>
+        </div>
+      </form> : <div className="modal-acciones">
+        <button type="button" className="boton boton-secundario" onClick={cerrar}>Cerrar</button>
+        {pago?.anulable && <button type="button" className="boton boton-peligro"
+          onClick={() => setConfirmando(true)}>Anular comprobante</button>}
+      </div>}
     </div>
   </Modal>
 }

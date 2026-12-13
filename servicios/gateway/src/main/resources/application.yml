@@ -28,7 +28,7 @@ spring:
             - id: citas
               uri: ${servicios.citas}
               predicates:
-                - Path=/api/v1/citas,/api/v1/citas/**,/api/v1/especialidades,/api/v1/reportes/citas,/api/v1/reportes/citas/desglose,/api/v1/reportes/admision,/api/v1/encuestas/satisfaccion,/api/v1/procesos/citas/*,/api/v1/procesos/pacientes/*
+                - Path=/api/v1/citas,/api/v1/citas/**,/api/v1/especialidades,/api/v1/reportes/citas,/api/v1/reportes/citas/desglose,/api/v1/reportes/admision,/api/v1/encuestas/satisfaccion,/api/v1/procesos/citas/*,/api/v1/procesos/pacientes/*,/api/v1/procesos/comprobantes/*
             - id: clinica
               uri: ${servicios.clinica}
               predicates:
