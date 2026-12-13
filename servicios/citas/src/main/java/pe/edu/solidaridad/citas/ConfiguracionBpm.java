@@ -30,7 +30,8 @@ class ConfiguracionBpm {
         configuracion.setDeploymentResources(new Resource[]{
                 new ClassPathResource("procesos/atencion-medica.bpmn20.xml"),
                 new ClassPathResource("procesos/registro-de-pacientes.bpmn20.xml"),
-                new ClassPathResource("procesos/facturacion-de-citas.bpmn20.xml")
+                new ClassPathResource("procesos/facturacion-de-citas.bpmn20.xml"),
+                new ClassPathResource("procesos/solicitudes-de-registro.bpmn20.xml")
         });
         configuracion.setDeploymentMode("single-resource");
         return configuracion;

@@ -13,6 +13,14 @@ flowchart LR
 
 **Administración → Reportes → Tiempos de admisión** muestra el promedio y las muestras de registro y agendamiento. El tiempo comienza cuando el servicio inicia el procesamiento del alta o de la reserva y termina cuando la guarda en PostgreSQL. El filtro toma el día del registro o la reserva en Lima. Las fichas y reservas anteriores a sus respectivas migraciones quedan fuera de estas mediciones.
 
+## Alta orquestada por Flowable
+
+Al guardar una ficha desde el portal, Gateway envía el `POST /api/v1/pacientes` a Citas. Flowable ejecuta **Crear ficha en Pacientes** y devuelve el resultado del servicio, incluidos el conflicto por DNI duplicado y la ubicación de la ficha nueva. Pacientes conserva la validación, la transacción y la auditoría con la cuenta de Recepción.
+
+El alta y el seguimiento de la confirmación de correo tienen instancias distintas. El alta guarda el identificador de la ficha y el estado HTTP. La ficha registrada genera el evento que inicia **Registro de pacientes**, donde se sigue el correo de prueba. Los datos de la solicitud y el JWT se usan en memoria durante la llamada.
+
+Si se pierde la respuesta del servicio, el portal indica que se debe buscar el DNI antes de volver a enviar. El motor evita repetir automáticamente una escritura de resultado incierto.
+
 ## Prueba en IntelliJ
 
 1. Detén Gateway, Notificaciones, Citas y Pacientes. En la ventana **Maven**, ejecuta **Lifecycle → compile** en estos módulos.

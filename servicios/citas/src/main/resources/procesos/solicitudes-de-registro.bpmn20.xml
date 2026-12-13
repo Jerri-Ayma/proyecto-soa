@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
+             xmlns:flowable="http://flowable.org/bpmn"
+             targetNamespace="urn:solidaridad:procesos">
+    <process id="solicitudRegistroPaciente" name="Registrar paciente" isExecutable="true">
+        <startEvent id="inicioPaciente"/>
+        <serviceTask id="crearFicha" name="Crear ficha en Pacientes"
+                     flowable:expression="${ejecutarRegistro.registrarPaciente(execution)}"/>
+        <endEvent id="finPaciente"/>
+        <sequenceFlow id="recibirSolicitudPaciente" sourceRef="inicioPaciente" targetRef="crearFicha"/>
+        <sequenceFlow id="responderAlta" sourceRef="crearFicha" targetRef="finPaciente"/>
+    </process>
+
+    <process id="solicitudRegistroConsulta" name="Registrar consulta médica" isExecutable="true">
+        <startEvent id="inicioConsulta"/>
+        <serviceTask id="guardarConsulta" name="Guardar consulta en Clínica"
+                     flowable:expression="${ejecutarRegistro.registrarConsulta(execution)}"/>
+        <endEvent id="finConsulta"/>
+        <sequenceFlow id="recibirSolicitudConsulta" sourceRef="inicioConsulta" targetRef="guardarConsulta"/>
+        <sequenceFlow id="responderConsulta" sourceRef="guardarConsulta" targetRef="finConsulta"/>
+    </process>
+</definitions>

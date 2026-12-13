@@ -369,7 +369,8 @@ paths:
         '403': {description: El rol no tiene permiso para realizar esta operación.}
         '404': {description: Recurso inexistente.}
         '409': {description: La operación es incompatible con el estado actual.}
-      description: 'Roles permitidos: Médico.'
+        '503': {description: No se pudo confirmar el resultado del registro. Actualiza la historia antes de repetir la solicitud.}
+      description: Requiere el rol Médico. Flowable invoca a Clínica para guardar la consulta y confirmar la atención.
       parameters:
       - name: pacienteId
         in: path
