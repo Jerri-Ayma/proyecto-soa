@@ -71,6 +71,20 @@ paths:
         '401': {description: Credenciales o sesión inválidas.}
         '403': {description: El rol no tiene permiso para realizar esta operación.}
       description: 'Roles permitidos: Cualquier rol autenticado.'
+  /auth/me:
+    get:
+      operationId: consultarPerfilPropio
+      summary: Consultar el perfil de la cuenta autenticada
+      responses:
+        '200':
+          description: Perfil activo identificado por el token.
+          headers:
+            Cache-Control: {schema: {const: no-store}}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Usuario'}
+        '401': {description: Sesión ausente o inválida.}
+        '403': {description: La cuenta está inactiva.}
   /usuarios:
     get:
       summary: Consultar las cuentas del personal
@@ -258,7 +272,7 @@ paths:
         '403': {description: El rol no tiene permiso para realizar esta operación.}
         '404': {description: Recurso inexistente.}
         '409': {description: La operación es incompatible con el estado actual.}
-      description: 'Roles permitidos: Recepción.'
+      description: Requiere Recepción. Si la ficha tiene correo .test, la reserva encola su confirmación.
       requestBody:
         required: true
         content:
@@ -271,6 +285,29 @@ paths:
               properties:
                 pacienteId: {$ref: '#/components/schemas/Id'}
                 turno: {$ref: '#/components/schemas/Turno'}
+  /citas/{id}/confirmacion/reenviar:
+    parameters:
+      - {name: id, in: path, required: true, schema: {$ref: '#/components/schemas/Id'}}
+    post:
+      operationId: reenviarConfirmacionReserva
+      summary: Reenviar la confirmación de una cita futura a Correo de prueba
+      description: Requiere el rol Recepción. Genera otro mensaje vinculado al mismo código de cita.
+      responses:
+        '202':
+          description: Mensaje en cola para su publicación.
+          headers:
+            Cache-Control: {schema: {const: no-store}}
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [estado]
+                properties:
+                  estado: {type: string, const: ENCOLADA}
+        '401': {description: Sesión ausente o inválida.}
+        '403': {description: Se requiere el rol Recepción.}
+        '404': {description: No existe la cita.}
+        '409': {description: La cita o el correo de prueba ya no permiten el reenvío.}
   /citas/{id}:
     get:
       summary: Consultar una cita

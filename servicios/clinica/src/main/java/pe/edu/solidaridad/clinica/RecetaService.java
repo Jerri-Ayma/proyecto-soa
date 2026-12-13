@@ -29,6 +29,14 @@ class RecetaService {
     }
 
     @Transactional
+    public List<Receta> porPaciente(long pacienteId, String usuario) {
+        historias.verificarPaciente(pacienteId);
+        var resultado = recetas.porPaciente(pacienteId);
+        auditoria.registrar(pacienteId, null, AuditoriaClinica.Accion.RECETAS, usuario);
+        return resultado;
+    }
+
+    @Transactional
     public Receta emitir(long pacienteId, long consultaId, String medico, List<Receta.Medicamento> medicamentos) {
         historias.consulta(pacienteId, consultaId);
         var datos = medicamentos.stream().map(Receta.Medicamento::sinEspaciosExteriores).toList();

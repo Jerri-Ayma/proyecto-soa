@@ -1,6 +1,8 @@
 package pe.edu.solidaridad.clinica;
 
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.jdbc.core.RowMapper;
@@ -31,6 +33,27 @@ class RecetaRepository {
                 SELECT id, consulta_id, medico, emitida_en FROM clinica.recetas WHERE consulta_id = :consultaId
                 """).param("consultaId", consultaId).query(MAPA_CABECERA).optional()
                 .map(cabecera -> cabecera.receta(medicamentos(cabecera.id())));
+    }
+
+    List<Receta> porPaciente(long pacienteId) {
+        return jdbc.sql("""
+                SELECT r.id, r.consulta_id, r.medico, r.emitida_en,
+                       m.nombre, m.dosis, m.frecuencia, m.duracion
+                FROM clinica.consultas c
+                JOIN clinica.recetas r ON r.consulta_id = c.id
+                JOIN clinica.receta_medicamentos m ON m.receta_id = r.id
+                WHERE c.paciente_id = :pacienteId
+                ORDER BY r.emitida_en DESC, r.id DESC, m.posicion
+                """).param("pacienteId", pacienteId).query(rs -> {
+                    var datos = new LinkedHashMap<Cabecera, List<Receta.Medicamento>>();
+                    while (rs.next()) {
+                        datos.computeIfAbsent(MAPA_CABECERA.mapRow(rs, 0), cabecera -> new ArrayList<>())
+                                .add(new Receta.Medicamento(rs.getString("nombre"), rs.getString("dosis"),
+                                        rs.getString("frecuencia"), rs.getString("duracion")));
+                    }
+                    return datos.entrySet().stream()
+                            .map(fila -> fila.getKey().receta(List.copyOf(fila.getValue()))).toList();
+                });
     }
 
     Optional<Receta> crear(long consultaId, String medico, List<Receta.Medicamento> medicamentos) {

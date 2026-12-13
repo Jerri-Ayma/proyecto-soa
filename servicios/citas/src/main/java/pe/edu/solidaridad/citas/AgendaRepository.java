@@ -83,6 +83,11 @@ class AgendaRepository {
                 .query(Cita.class).optional();
     }
 
+    boolean reenviarConfirmacion(long id) {
+        return jdbc.sql("SELECT notificaciones.encolar_confirmacion_cita(:id, TRUE)")
+                .param("id", id).query(Boolean.class).single();
+    }
+
     List<CitaAgenda> agendaDelDia(LocalDate fecha, Long especialidadId, CitaAgenda.Estado estado) {
         return jdbc.sql("""
                 SELECT r.id, p.nombres || ' ' || p.apellidos AS paciente,

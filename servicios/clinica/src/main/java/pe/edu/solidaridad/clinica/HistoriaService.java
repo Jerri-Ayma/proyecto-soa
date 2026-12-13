@@ -41,9 +41,7 @@ class HistoriaService {
 
     @Transactional
     public List<Consulta> historia(long pacienteId, String usuario) {
-        if (!historias.pacienteExiste(pacienteId)) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Paciente no encontrado.");
-        }
+        verificarPaciente(pacienteId);
         List<Consulta> consultas = historias.historia(pacienteId);
         auditoria.registrar(pacienteId, null, AuditoriaClinica.Accion.HISTORIA, usuario);
         return consultas;
@@ -54,6 +52,12 @@ class HistoriaService {
         Consulta consulta = consulta(pacienteId, consultaId);
         auditoria.registrar(pacienteId, consultaId, AuditoriaClinica.Accion.CONSULTA, usuario);
         return consulta;
+    }
+
+    void verificarPaciente(long pacienteId) {
+        if (!historias.pacienteExiste(pacienteId)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Paciente no encontrado.");
+        }
     }
 
     Consulta consulta(long pacienteId, long consultaId) {

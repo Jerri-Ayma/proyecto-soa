@@ -1,6 +1,6 @@
 # Registro de pacientes en BPM
 
-Al guardar una ficha, Recepción obtiene un código **PAC-…**. Cuando el paciente tiene un correo terminado en `.test`, el proceso espera hasta que Notificaciones publica el mensaje en **Correo de prueba**. Si la ficha se crea sin una dirección de prueba, se cierra como **Ficha registrada sin correo de prueba**. Si se elimina la ficha mientras el mensaje está pendiente, el proceso cierra como **Confirmación retirada**.
+Al guardar una ficha, Recepción obtiene un código **PAC-…**. Cuando el paciente tiene un correo terminado en `.test`, el proceso espera hasta que Notificaciones publica el mensaje con el código **PAC-…** en **Correo de prueba**. Si la ficha se crea sin una dirección de prueba, se cierra como **Ficha registrada sin correo de prueba**. Si se elimina la ficha mientras el mensaje está pendiente, el proceso cierra como **Confirmación retirada**.
 
 ```mermaid
 flowchart LR

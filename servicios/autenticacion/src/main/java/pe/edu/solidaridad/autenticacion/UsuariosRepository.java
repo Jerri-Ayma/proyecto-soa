@@ -28,6 +28,12 @@ class UsuariosRepository {
                 """).param("usuario", usuario).query(Credencial.class).optional();
     }
 
+    Optional<Usuario> perfilActivo(String usuario) {
+        return jdbc.sql("""
+                SELECT id, usuario, rol, activo FROM autenticacion.usuarios WHERE usuario = :usuario AND activo
+                """).param("usuario", usuario).query(Usuario.class).optional();
+    }
+
     Optional<Usuario> porId(long id) {
         return jdbc.sql("SELECT id, usuario, rol, activo FROM autenticacion.usuarios WHERE id = :id")
                 .param("id", id).query(Usuario.class).optional();

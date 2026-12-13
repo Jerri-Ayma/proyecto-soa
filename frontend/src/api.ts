@@ -220,6 +220,7 @@ export function api(token: string, onUnauthorized: () => void) {
       run<Cita>('/citas', { method: 'POST', body: { pacienteId, turno } }),
     reprogramar: (id: number, turno: Turno) => run<Cita>('/citas/' + id, { method: 'PUT', body: turno }),
     cancelar: (id: number) => run<void>('/citas/' + id, { method: 'DELETE' }),
+    reenviarConfirmacion: (id: number) => run<{ estado: 'ENCOLADA' }>(`/citas/${id}/confirmacion/reenviar`, { method: 'POST' }),
     registrarInasistencia: (id: number) => run<void>(`/citas/${id}/inasistencia`, { method: 'PATCH' }),
     usuarios: (signal?: AbortSignal) => run<Usuario[]>('/usuarios', { signal }),
     crearCuenta: (usuario: string, clave: string, rol: Exclude<Rol, 'ADMIN'>) =>

@@ -48,6 +48,13 @@ class AgendaService {
         }
     }
 
+    void reenviarConfirmacion(long id) {
+        if (agenda.reenviarConfirmacion(id)) return;
+        porId(id);
+        throw new ResponseStatusException(HttpStatus.CONFLICT,
+                "Se requiere una cita futura programada y una ficha activa con correo de prueba.");
+    }
+
     List<CitaAgenda> agendaDelDia(LocalDate fecha, Long especialidadId, CitaAgenda.Estado estado) {
         verificarRango(fecha, fecha);
         return agenda.agendaDelDia(fecha, especialidadId, estado);

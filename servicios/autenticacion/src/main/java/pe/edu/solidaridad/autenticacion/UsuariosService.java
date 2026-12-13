@@ -42,6 +42,11 @@ class UsuariosService {
         return usuarios.listar();
     }
 
+    Usuario perfil(String usuario) {
+        return usuarios.perfilActivo(usuario)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN, "Cuenta inactiva."));
+    }
+
     Usuario porId(long id) {
         return usuarios.porId(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Usuario no encontrado."));

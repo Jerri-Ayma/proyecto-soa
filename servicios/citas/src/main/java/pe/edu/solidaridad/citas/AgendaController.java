@@ -77,6 +77,14 @@ class AgendaController {
         return ResponseEntity.created(URI.create("/api/v1/citas/" + cita.id())).body(cita);
     }
 
+    record Confirmacion(String estado) {}
+
+    @PostMapping("/citas/{id}/confirmacion/reenviar")
+    ResponseEntity<Confirmacion> reenviarConfirmacion(@PathVariable("id") @Positive long id) {
+        agenda.reenviarConfirmacion(id);
+        return ResponseEntity.accepted().cacheControl(CacheControl.noStore()).body(new Confirmacion("ENCOLADA"));
+    }
+
     @GetMapping("/citas/{id}")
     Cita porId(@PathVariable("id") @Positive long id) {
         return agenda.porId(id);

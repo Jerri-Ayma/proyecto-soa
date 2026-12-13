@@ -17,7 +17,7 @@ ORDER BY registrada_en DESC, id DESC
 LIMIT 20;
 ```
 
-El portal genera filas `HISTORIA`, `RECETA`, `EXAMENES` y `DERIVACIONES`. La acción `CONSULTA` se registra cuando un cliente llama a la ruta de detalle individual, que también cubre la prueba de integración. Una historia vacía sigue contando como lectura.
+El portal genera filas `HISTORIA`, `RECETA`, `EXAMENES` y `DERIVACIONES`. La acción `CONSULTA` se registra cuando un cliente llama a la ruta de detalle individual, que también cubre la prueba de integración. La consulta de recetas por paciente registra la acción `RECETAS` sin un identificador de consulta. Una historia o una lista de recetas vacía sigue contando como lectura.
 
 ## Probar la API
 

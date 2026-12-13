@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/v1/historias/paciente/{pacienteId}/consultas/{consultaId}/receta")
+@RequestMapping("/api/v1/historias/paciente/{pacienteId}")
 class RecetaController {
 
     record NuevaReceta(@NotNull @Size(min = 1, max = 20) List<@NotNull @Valid Medicamento> medicamentos) {
@@ -34,14 +34,21 @@ class RecetaController {
         this.recetas = recetas;
     }
 
-    @GetMapping
+    @GetMapping("/recetas")
+    ResponseEntity<List<Receta>> porPaciente(@PathVariable("pacienteId") @Positive long pacienteId,
+            @AuthenticationPrincipal Jwt jwt) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .body(recetas.porPaciente(pacienteId, jwt.getSubject()));
+    }
+
+    @GetMapping("/consultas/{consultaId}/receta")
     ResponseEntity<Resultado> consultar(@PathVariable("pacienteId") @Positive long pacienteId,
             @PathVariable("consultaId") @Positive long consultaId, @AuthenticationPrincipal Jwt jwt) {
         var resultado = new Resultado(recetas.consultar(pacienteId, consultaId, jwt.getSubject()).orElse(null));
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(resultado);
     }
 
-    @PostMapping
+    @PostMapping("/consultas/{consultaId}/receta")
     ResponseEntity<Receta> emitir(@PathVariable("pacienteId") @Positive long pacienteId,
             @PathVariable("consultaId") @Positive long consultaId, @AuthenticationPrincipal Jwt jwt,
             @RequestBody @Valid NuevaReceta solicitud) {

@@ -6,7 +6,7 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 class AuditoriaClinica {
-    enum Accion { HISTORIA, CONSULTA, RECETA, EXAMENES, DERIVACIONES }
+    enum Accion { HISTORIA, CONSULTA, RECETA, RECETAS, EXAMENES, DERIVACIONES }
 
     private final JdbcClient jdbc;
 

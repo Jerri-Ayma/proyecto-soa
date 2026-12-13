@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { CalendarDays, CalendarPlus, Clock3, Pencil, UserRound, UserRoundX, XCircle } from 'lucide-react'
+import { CalendarDays, CalendarPlus, Clock3, Mail, Pencil, UserRound, UserRoundX, XCircle } from 'lucide-react'
 import { ApiError, mensaje, nombreModalidad, type Cita, type Especialidad, type Modalidad, type Paciente, type PortalApi } from './api'
 import { Encabezado } from './Encabezado'
 import { EstadoPagoCita } from './EstadoPagoCita'
@@ -21,6 +21,19 @@ export default function Citas({ api, paciente, abrirReserva, volver }: {
   const [edicion, setEdicion] = useState<Cita | 'nueva' | null>(abrirReserva && paciente.activo ? 'nueva' : null)
   const [cierre, setCierre] = useState<Cierre | null>(null)
   const [noticia, setNoticia] = useState('')
+  const [envio, setEnvio] = useState({ pendiente: false, error: '' })
+
+  async function reenviar(cita: Cita) {
+    setNoticia('')
+    setEnvio({ pendiente: true, error: '' })
+    try {
+      await api.reenviarConfirmacion(cita.id)
+      setNoticia('Confirmación de ' + cita.codigoReserva + ' en cola para Correo de prueba.')
+      setEnvio({ pendiente: false, error: '' })
+    } catch (error) {
+      setEnvio({ pendiente: false, error: mensaje(error) })
+    }
+  }
 
   useEffect(() => {
     const controller = new AbortController()
@@ -51,6 +64,7 @@ export default function Citas({ api, paciente, abrirReserva, volver }: {
       {!paciente.activo && <span className="estado estado-cancelado">Ficha inactiva</span>}
       <button type="button" className="boton boton-secundario ml-auto" onClick={volver}>Cambiar paciente</button>
     </section>
+    {envio.error && <div className="mb-5"><Aviso>{envio.error}</Aviso></div>}
     {noticia && <div className="mb-5"><Aviso exito>{noticia}</Aviso></div>}
     <section className="tarjeta agenda" aria-labelledby="agenda-titulo">
       <div className="agenda-cabecera">
@@ -76,6 +90,11 @@ export default function Citas({ api, paciente, abrirReserva, volver }: {
             <td><span className={'estado ' + estadosCita[cita.estado].estilo}>{estadosCita[cita.estado].etiqueta}</span></td>
             <td><EstadoPagoCita cita={cita} /></td>
             <td>{cita.estado === 'PROGRAMADA' && <div className="acciones-tabla">
+              {paciente.activo && /@[^@]+[.]test$/i.test(paciente.correo?.trim() ?? '') && sePuedeEditar(cita.inicio) &&
+                <button type="button" className="boton-icono" disabled={envio.pendiente} onClick={() => void reenviar(cita)}
+                  aria-label={'Reenviar confirmación de ' + cita.codigoReserva} title="Reenviar confirmación">
+                  <Mail size={17} aria-hidden />
+                </button>}
               {!cita.pagoRegistrado && sePuedeEditar(cita.inicio) && <>
                 <button type="button" className="boton-icono" onClick={() => setEdicion(cita)}
                   aria-label={'Reprogramar ' + cita.codigoReserva} title="Reprogramar"><Pencil size={17} aria-hidden /></button>

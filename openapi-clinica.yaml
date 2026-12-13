@@ -87,6 +87,26 @@ paths:
         '401': { description: Sesión ausente o inválida. }
         '403': { description: Se requiere rol Médico. }
         '404': { description: La consulta no existe para este paciente. }
+  /historias/paciente/{pacienteId}/recetas:
+    parameters:
+      - $ref: '#/components/parameters/PacienteId'
+    get:
+      operationId: listarRecetasPorPaciente
+      summary: Consultar las recetas del paciente
+      description: Registra el acceso RECETAS para el médico autenticado.
+      responses:
+        '200':
+          description: Recetas de la más reciente a la más antigua o lista vacía.
+          headers:
+            Cache-Control: {schema: {type: string, const: no-store}}
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/Receta'}
+        '401': {description: Sesión ausente o inválida.}
+        '403': {description: Se requiere el rol Médico.}
+        '404': {description: No existe el paciente.}
   /historias/paciente/{pacienteId}/consultas/{consultaId}/receta:
     parameters:
       - $ref: '#/components/parameters/PacienteId'

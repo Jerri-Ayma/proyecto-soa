@@ -66,6 +66,11 @@ class AutenticacionController {
         return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();
     }
 
+    @GetMapping("/api/v1/auth/me")
+    ResponseEntity<Usuario> perfil(@AuthenticationPrincipal Jwt jwt) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(usuarios.perfil(jwt.getSubject()));
+    }
+
     @GetMapping("/.well-known/jwks.json")
     Map<String, Object> claves() {
         return tokens.clavesPublicas();

@@ -109,10 +109,10 @@ function Buscar-Turno([string]$Token) {
     throw 'No hay turnos libres de Medicina General en los siguientes 14 dias.'
 }
 
-function Esperar-Mensaje([string]$Ruta, [string]$Token, [string]$Asunto, [string]$Destinatario) {
+function Esperar-Mensaje([string]$Ruta, [string]$Token, [string]$Asunto, [string]$Destinatario, [long]$IdDistinto = 0) {
     for ($intento = 0; $intento -lt 16; $intento++) {
         $bandeja = (Invoke-Prueba GET $Ruta 200 -Token $Token -Silencio).Datos
-        $mensaje = $bandeja | Where-Object { $_.asunto -eq $Asunto -and $_.destinatario -eq $Destinatario } | Select-Object -First 1
+        $mensaje = $bandeja | Where-Object { $_.asunto -eq $Asunto -and $_.destinatario -eq $Destinatario -and $_.id -ne $IdDistinto } | Select-Object -First 1
         if ($mensaje) {
             Write-Host "Aviso encontrado: $Asunto"
             return $mensaje
@@ -152,6 +152,10 @@ try {
     Confirmar ($admin.rol -eq 'ADMIN' -and $admin.tokenType -eq 'Bearer' -and $admin.accessToken -and
         $admin.expiresIn -gt 0) 'Se requiere una sesion de administrador.'
     $sesiones.ADMIN = $admin.accessToken
+    Invoke-Prueba GET '/auth/me' 401 | Out-Null
+    $perfilAdmin = Invoke-Prueba GET '/auth/me' 200 -Token $sesiones.ADMIN
+    Confirmar ($perfilAdmin.NoStore -and $perfilAdmin.Datos.usuario -eq $CredencialAdmin.UserName -and
+        $perfilAdmin.Datos.rol -eq 'ADMIN') 'El perfil de Administracion no coincide.'
     $sesionCierre = (Invoke-Prueba POST '/auth/login' 200 -Cuerpo $loginAdmin).Datos
     $renovacion = (Invoke-Prueba POST '/auth/refresh' 200 -Cuerpo @{ refreshToken = $sesionCierre.refreshToken }).Datos
     Confirmar ($renovacion.refreshToken -and $renovacion.refreshToken -ne $sesionCierre.refreshToken -and
@@ -172,6 +176,10 @@ try {
         Confirmar ($sesion.rol -eq $rol -and $sesion.tokenType -eq 'Bearer' -and $sesion.accessToken -and
             $sesion.expiresIn -gt 0) "La sesion de $rol no coincide."
         $sesiones[$rol] = $sesion.accessToken
+        $perfil = Invoke-Prueba GET '/auth/me' 200 -Token $sesiones[$rol]
+        Confirmar ($perfil.NoStore -and $perfil.Datos.id -eq $cuenta.id -and
+            $perfil.Datos.usuario -eq $cuenta.usuario -and $perfil.Datos.rol -eq $rol -and
+            -not $perfil.Datos.PSObject.Properties['claveHash']) "El perfil propio de $rol no coincide."
     }
 
     Write-Host "`nFUNCIONAMIENTO"
@@ -224,6 +232,22 @@ try {
     Invoke-Prueba GET $agendaDia 403 -Token $sesiones.MEDICO | Out-Null
     Invoke-Prueba GET $agendaDia 401 | Out-Null
     Invoke-Prueba POST '/citas' 409 -Token $recepcion -Cuerpo $reserva | Out-Null
+    $asuntoReserva = 'Confirmaci' + [char]0x00F3 + "n de reserva $($cita.codigoReserva)"
+    $correoReserva = Esperar-Mensaje '/notificaciones/correos' $sesiones.ADMIN $asuntoReserva $ficha.correo
+    $rutaReenvio = "/citas/$($cita.id)/confirmacion/reenviar"
+    Invoke-Prueba POST $rutaReenvio 401 | Out-Null
+    Invoke-Prueba POST $rutaReenvio 403 -Token $sesiones.MEDICO | Out-Null
+    $correosReserva = @((Invoke-Prueba GET '/notificaciones/correos' 200 -Token $sesiones.ADMIN).Datos |
+        Where-Object { $_.asunto -eq $asuntoReserva -and $_.destinatario -eq $ficha.correo })
+    Confirmar ($correosReserva.Count -eq 1) 'La reserva solo debe producir una confirmacion automatica.'
+    $encolado = Invoke-Prueba POST $rutaReenvio 202 -Token $recepcion
+    Confirmar ($encolado.NoStore -and $encolado.Datos.estado -eq 'ENCOLADA') 'El reenvio no confirmo su estado.'
+    $reenvio = Esperar-Mensaje '/notificaciones/correos' $sesiones.ADMIN $asuntoReserva $ficha.correo $correoReserva.id
+    $fechaCorreo = [datetime]::ParseExact($turno.fecha, 'yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture).ToString('dd/MM/yyyy')
+    Confirmar ($reenvio.referenciaId -eq $cita.id -and $correoReserva.referenciaId -eq $cita.id -and
+        $reenvio.contenido -like "*$fechaCorreo*$($turno.hora.Substring(0,5))*" -and
+        $reenvio.contenido -eq $correoReserva.contenido) 'El reenvio no conserva los datos de la cita.'
+
     Confirmar ($cita.estado -eq 'PROGRAMADA' -and $cita.pagoRegistrado -eq $false) 'La cita nueva debe quedar pendiente de pago.'
     $rutaProceso = "/procesos/citas/$($cita.id)"
     $procesoCita = Esperar-Proceso $rutaProceso $sesiones.ADMIN 'caja' ''
@@ -299,7 +323,14 @@ try {
         medicamentos = @(@{ nombre = "Producto ficticio $sufijo"; dosis = 'Ejemplo'; frecuencia = 'Ejemplo'; duracion = 'Ejemplo' })
     }).Datos
     Write-Host "Receta de prueba: $($receta.codigo)"
-    Esperar-Mensaje '/notificaciones/correos' $sesiones.ADMIN ('Confirmaci' + [char]0x00F3 + 'n de registro') $ficha.correo | Out-Null
+    $altaCorreo = Esperar-Mensaje '/notificaciones/correos' $sesiones.ADMIN ('Confirmaci' + [char]0x00F3 + 'n de registro') $ficha.correo
+    Confirmar ($altaCorreo.contenido -like "*PAC-$($paciente.id).") 'Falta el codigo de ficha en el correo de alta.'
+    Invoke-Prueba POST $rutaReenvio 409 -Token $recepcion | Out-Null
+    $rutaRecetas = "$historia/recetas"
+    $listado = Invoke-Prueba GET $rutaRecetas 200 -Token $sesiones.MEDICO
+    Confirmar ($listado.NoStore -and @($listado.Datos).Count -eq 1 -and $listado.Datos.id -eq $receta.id -and
+        $listado.Datos.medicamentos[0].nombre -eq $receta.medicamentos[0].nombre) 'La receta no aparece en el listado del paciente.'
+    Invoke-Prueba GET "/historias/paciente/$idAuxiliar/recetas" 404 -Token $sesiones.MEDICO | Out-Null
     $rutaRegistro = "/procesos/pacientes/$($paciente.id)"
     $procesoRegistro = Esperar-Proceso $rutaRegistro $sesiones.ADMIN '' 'CONFIRMACION_PUBLICADA'
     Confirmar ($procesoRegistro.codigoFicha -eq "PAC-$($paciente.id)" -and
@@ -369,6 +400,7 @@ try {
         @{ Ruta = '/laboratorio/examenes'; Permitidos = @('LABORATORIO') }
         @{ Ruta = $agenda; Permitidos = @('RECEPCION', 'MEDICO') }
         @{ Ruta = $historia; Permitidos = @('MEDICO') }
+        @{ Ruta = $rutaRecetas; Permitidos = @('MEDICO') }
         @{ Ruta = $detalleConsulta; Permitidos = @('MEDICO') }
         @{ Ruta = $rutaCaja; Permitidos = @('CAJA') }
         @{ Ruta = $rutaFarmacia; Permitidos = @('FARMACIA') }
