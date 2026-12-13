@@ -4,7 +4,7 @@ Usa IntelliJ IDEA, un JDK compatible con Java 21 y Node.js 22.12 o posterior den
 
 ## Preparar PostgreSQL
 
-Inicia PostgreSQL y usa una base de demostración `solidaridad` con un rol propietario que pueda iniciar sesión. El PostgreSQL local del piloto usó el puerto **5432**. Como alternativa, `docker compose up -d db` inicia PostgreSQL 17 con el puerto **5433** de tu equipo. La [configuración de Compose](compose.yaml) define su base y usuario.
+Inicia PostgreSQL y usa una base de demostración `solidaridad` con un rol propietario que pueda iniciar sesión. El PostgreSQL local del piloto usó el puerto **5432**. Como alternativa, `docker compose up -d db` inicia PostgreSQL 17 con el puerto **5433** de tu equipo. La [configuración de Compose](../compose.yaml) define su base y usuario.
 
 ## Iniciar los servicios
 
@@ -58,8 +58,8 @@ En **Procesos**, usa `PAC-…` para seguir el alta, `CITA-…` para seguir la at
 Desde la raíz, ejecuta:
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\comprobar-arranque.ps1 -Etapa Farmacia
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\probar-integracion.ps1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\comprobar-arranque.ps1 -Etapa Farmacia
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\probar-integracion.ps1
 ```
 
 El comprobador admite `-Etapa Admision` y `-Etapa Atencion` para arranques parciales. Si PostgreSQL usa 5433, agrega `-PuertoPostgres 5433`. Un 401 en una ruta protegida se espera en esa comprobación. La prueba integral pide la cuenta de Administración y crea registros ficticios en la base conectada. Para repetirla, usa una base de prueba.

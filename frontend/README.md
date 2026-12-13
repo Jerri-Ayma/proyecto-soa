@@ -1,6 +1,6 @@
 # Frontend del portal
 
-Portal React y TypeScript con Vite y Tailwind CSS. Para la configuración de PostgreSQL, Gateway y los servicios Java, sigue la [guía de arranque](../guia-de-arranque.md).
+Portal React y TypeScript con Vite y Tailwind CSS. Para la configuración de PostgreSQL, Gateway y los servicios Java, sigue la [guía de arranque](../docs/guia-de-arranque.md).
 
 Desde la carpeta `frontend`:
 

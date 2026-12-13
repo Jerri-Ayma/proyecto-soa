@@ -60,7 +60,7 @@ try {
     $tokenRecepcion = $recepcion.accessToken
     Invoke-Acceso GET '/usuarios' 403 -Token $tokenRecepcion | Out-Null
     Invoke-Acceso GET "/pacientes/$PacienteId" 200 -Token $tokenRecepcion | Out-Null
-    & (Join-Path $PSScriptRoot 'servicios/citas/probar-citas.ps1') -PacienteId $PacienteId -CitasUrl $GatewayUrl -Token $tokenRecepcion
+    & (Join-Path (Split-Path -Parent $PSScriptRoot) 'servicios/citas/probar-citas.ps1') -PacienteId $PacienteId -CitasUrl $GatewayUrl -Token $tokenRecepcion
 } finally {
     Invoke-Acceso PATCH "/usuarios/$($nueva.id)/estado" 200 -Token $tokenAdmin -Body @{ activo = $false } | Out-Null
 }

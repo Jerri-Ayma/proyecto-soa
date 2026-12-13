@@ -24,7 +24,7 @@ Usa un rol PostgreSQL con permiso para leer la base de origen y crear una nueva.
 
 ```powershell
 $archivo = Join-Path $env:USERPROFILE 'solidaridad-auditoria-demo.backup'
-.\respaldar-y-restaurar.ps1 -BaseOrigen solidaridad -BaseRestaurada solidaridad_auditoria_demo -Usuario postgres -Archivo $archivo
+.\scripts\respaldar-y-restaurar.ps1 -BaseOrigen solidaridad -BaseRestaurada solidaridad_auditoria_demo -Usuario postgres -Archivo $archivo
 ```
 
 Si PostgreSQL usa otro puerto, indica `-Puerto`. El archivo y el nombre de la base de destino deben estar disponibles. Guarda el respaldo fuera del repositorio.

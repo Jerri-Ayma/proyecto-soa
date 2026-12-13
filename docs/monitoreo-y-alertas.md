@@ -12,4 +12,4 @@ Los datos del panel se reinician con Gateway. Para probar la recuperación en lo
 
 ## Medir el piloto
 
-`medir-piloto.ps1` recibe un CSV con las columnas `Fecha,Operacion,Segundos,Resultado,Coincide`. Para calcular disponibilidad, registra el turno deseado antes de mirar el calendario. En el piloto académico, coincidieron la consulta de la agenda y el intento de reserva en los 12 casos. **9 de 12 turnos solicitados estaban disponibles (75 %)**.
+[`medir-piloto.ps1`](../scripts/medir-piloto.ps1) recibe un CSV con las columnas `Fecha,Operacion,Segundos,Resultado,Coincide`. Para calcular disponibilidad, registra el turno deseado antes de mirar el calendario. En el piloto académico, coincidieron la consulta de la agenda y el intento de reserva en los 12 casos. **9 de 12 turnos solicitados estaban disponibles (75 %)**.
