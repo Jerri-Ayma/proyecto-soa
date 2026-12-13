@@ -1,6 +1,6 @@
-# Paso 4 · Portal de admisión
+# Portal de admisión
 
-Interfaz local del Policlínico Solidaridad con React, TypeScript, Tailwind CSS y Vite. Usa los servicios de pacientes, citas y autenticación a través del Gateway del paso 3.
+Interfaz local del Policlínico Solidaridad con React, TypeScript, Tailwind CSS y Vite. Usa los servicios de pacientes, citas y autenticación a través del Gateway.
 
 ## Ejecutar en Windows
 
@@ -21,7 +21,7 @@ Para iniciar todos los módulos del portal, usa la [guía de arranque local](../
 ## Prueba de admisión
 
 1. Si ya tienes una cuenta activa de recepción, úsala. Como alternativa, inicia sesión con `admin`, pulsa **Nueva cuenta**, selecciona el rol **Recepción**, cierra sesión e ingresa con esa cuenta nueva.
-2. En **Pacientes**, busca el DNI ficticio `01234567`. Debería aparecer Ana Demo si conservas los datos de los pasos anteriores. También puedes probar **Registrar paciente** con otro DNI ficticio de ocho dígitos.
+2. En **Pacientes**, busca el DNI ficticio `01234567`. Debería aparecer Ana Demo si esa ficha está registrada en tu base de prueba. También puedes probar **Registrar paciente** con otro DNI ficticio de ocho dígitos.
 3. Pulsa **Reservar cita**, elige una especialidad, una fecha laborable futura y un horario disponible. Confirma la reserva y verifica el código `CITA-…`.
 4. Desde **Citas**, usa el icono de lápiz para reprogramar y el icono de cancelar para liberar el turno. La cita debe seguir en el historial con estado **Cancelada**.
 

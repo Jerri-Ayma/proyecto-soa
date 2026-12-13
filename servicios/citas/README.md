@@ -1,6 +1,6 @@
-# Paso 2 · Servicio de citas
+# Servicio de citas
 
-El módulo Maven `citas` se ejecuta como una aplicación Spring Boot independiente en `127.0.0.1:8081`. Consulta al servicio de pacientes del paso 1 en `127.0.0.1:8080` para verificar el ID. Usa PostgreSQL local y Flyway crea el esquema `citas` dentro de `solidaridad`.
+El módulo Maven `citas` se ejecuta como una aplicación Spring Boot independiente en `127.0.0.1:8081`. Consulta al servicio de Pacientes en `127.0.0.1:8080` para verificar el ID. Usa PostgreSQL local y Flyway crea el esquema `citas` dentro de `solidaridad`.
 
 La agenda de demostración usa hora de Lima y tres especialidades, con un cupo por especialidad cada media hora de lunes a viernes. Los horarios se definen como datos en la migración inicial. La confirmación de reserva usa el buzón de prueba. La asignación de un médico y el calendario de feriados corresponden a ampliaciones.
 
@@ -62,7 +62,7 @@ El cuerpo de `PUT /citas/{id}` contiene directamente `especialidadId`, `fecha` y
 - `AgendaController` expone las rutas HTTP y valida las entradas.
 - `AgendaService` aplica las reglas de reserva, reprogramación y cancelación.
 - `AgendaRepository` realiza las consultas SQL y las escrituras atómicas con Spring JDBC.
-- `PacienteClient` verifica por HTTP que el paciente exista en el servicio del paso 1.
+- `PacienteClient` verifica por HTTP que el paciente exista en el servicio de Pacientes.
 - `V1__crear_agenda.sql` crea las tablas, los horarios de demostración y el índice único que protege el turno incluso con solicitudes simultáneas.
 
 ## Agenda general de Recepción
