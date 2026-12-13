@@ -2,7 +2,7 @@
 
 El módulo Maven `citas` se ejecuta como una aplicación Spring Boot independiente en `127.0.0.1:8081`. Consulta al servicio de pacientes del paso 1 en `127.0.0.1:8080` para verificar el ID. Usa PostgreSQL local y Flyway crea el esquema `citas` dentro de `solidaridad`.
 
-La agenda de demostración usa hora de Lima y tres especialidades, con un cupo por especialidad cada media hora de lunes a viernes. Los horarios se definen como datos en la migración inicial. La identidad del médico, los feriados y la confirmación por correo son ampliaciones posteriores.
+La agenda de demostración usa hora de Lima y tres especialidades, con un cupo por especialidad cada media hora de lunes a viernes. Los horarios se definen como datos en la migración inicial. La confirmación de reserva usa el buzón de prueba. La asignación de un médico y el calendario de feriados corresponden a ampliaciones.
 
 ## Abrir y ejecutar en IntelliJ
 
@@ -14,7 +14,7 @@ La agenda de demostración usa hora de Lima y tres especialidades, con un cupo p
 
 ## Prueba en PowerShell
 
-Ejecuta el [flujo del paso 3](../../PASO-3.md) para probar citas con autenticación. Si ya tienes un token de recepción en `$token`, puedes probar solo citas desde la raíz con un paciente ficticio ya registrado.
+Inicia los servicios con la [guía de arranque](../../guia-de-arranque.md) y autentícate como Recepción según el [contrato de operaciones](../../openapi-operaciones.yaml). Si ya tienes el token en `$token`, puedes probar Citas desde la raíz con un paciente ficticio ya registrado.
 
 ```powershell
 & .\servicios\citas\probar-citas.ps1 -PacienteId 1 -Token $token

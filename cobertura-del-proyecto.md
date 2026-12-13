@@ -39,7 +39,7 @@ La numeración RF se reinicia en cada proceso. Las tablas de requisitos no funci
 | Tabla 13 n.º 12, pp. 27 y 35 | Comunicación REST | Gateway, contratos del portal y llamadas dirigidas por el BPM. El cruce completo está en el inventario. |
 | Figura 6 y §8, pp. 28 y 44 | BPM y compensaciones | Registro, atención y facturación ejecutables. Se identificaron las decisiones que quedan en el portal, la entrega simulada y las desviaciones del orden o compensación del PDF. Véase el cruce BPM. |
 | Fase 5, p. 45 | Laboratorio y teleconsulta | Resultado ficticio desde Laboratorio y sala de demostración para teleconsulta. El proveedor de video real queda aplazado. |
-| Fase 5, pp. 45 y 51 | Analítica, mejora y evaluación de proveedores | Reportes con fechas, especialidad, modalidad e indicadores y encuesta de un uso. Evaluación de proveedores en `PASO-19-evaluacion-integraciones-externas.md`. El análisis longitudinal y las integraciones reales corresponden a una operación posterior. |
+| Fase 5, pp. 45 y 51 | Analítica, mejora y evaluación de proveedores | Reportes con fechas, especialidad, modalidad e indicadores y encuesta de un uso. [Evaluación de proveedores](cierre-academico.md#evaluación-de-integraciones-externas) documentada. El análisis longitudinal y las integraciones reales corresponden a una operación posterior. |
 
 ## Arquitectura, seguridad y entregables
 

@@ -4,7 +4,7 @@ Consulta la [guía de arranque local](guia-de-arranque.md) para iniciar los ocho
 
 ## Guía original del servicio de Pacientes
 
-Este módulo del proyecto SOA del Policlínico Solidaridad permite registrar, consultar, editar y dar de baja a pacientes. El proyecto incluye [citas](servicios/citas/README.md), [autenticación con API Gateway](PASO-3.md), el [portal de admisión](frontend/README.md), [atención médica e historia clínica](PASO-5.md), [receta médica digital](PASO-6.md), [farmacia y dispensación](PASO-7.md), [caja, pagos y comprobantes](PASO-8.md), [notificaciones](PASO-9.md), la [integración del flujo de atención](PASO-10.md), las [pruebas integrales](PASO-11.md), la [guía de capacitación](PASO-12.md), el [piloto de puesta en marcha](PASO-13.md), la [revisión de Flyway con PostgreSQL 19](PASO-14.md), el [reporte de citas](PASO-15.md), [laboratorio](PASO-16.md), [teleconsulta](PASO-17.md), el [desglose del reporte de citas](PASO-18.md), la [evaluación de integraciones externas](PASO-19-evaluacion-integraciones-externas.md), la [gestión y auditoría de fichas](PASO-20-gestion-de-pacientes.md), la [búsqueda de consultas médicas](PASO-21-busqueda-de-consultas.md), los [indicadores operativos de citas](PASO-22-indicadores-de-citas.md), la [satisfacción del paciente](PASO-23-satisfaccion-del-paciente.md), la [encuesta del paciente](PASO-24-encuesta-del-paciente.md), la [auditoría clínica con respaldo y restauración](auditoria-clinica-y-recuperacion.md), el [flujo BPM de atención](flujo-de-atencion-bpm.md), el [registro de pacientes en BPM](registro-de-pacientes-bpm.md), el [monitoreo y las alertas de acceso](monitoreo-y-alertas.md) y la [facturación y auditoría de Caja](facturacion-y-auditoria-de-caja.md).
+Pacientes gestiona el alta, la búsqueda, la edición y la baja de fichas. Para ejecutar los módulos por separado, consulta la documentación de [Citas](servicios/citas/README.md) y del [portal](frontend/README.md). En el cierre académico también encontrarás la cobertura frente al PDF y la evidencia de la jornada simulada.
 
 ## 1. Abrir el proyecto en IntelliJ IDEA
 
@@ -13,7 +13,7 @@ Este módulo del proyecto SOA del Policlínico Solidaridad permite registrar, co
 3. En **Settings → Build, Execution, Deployment → Build Tools → Maven**, usa el Maven incluido en IntelliJ. En **Maven → Runner** usa el JDK del proyecto. Carga o recarga el proyecto desde la ventana **Maven** para descargar las dependencias la primera vez.
 4. Si quieres escribir el código a mano, crea un proyecto Java con Maven y JDK 21 en IntelliJ. Reproduce las rutas y el contenido de los archivos del ZIP. Crea primero `pom.xml`, luego la configuración y la migración, después las clases de `src/main/java` y al final la clase de prueba.
 
-El proyecto usa Spring Boot 4.2.0, que gestiona Flyway 12.11.0. PostgreSQL 17 es la referencia de `compose.yaml` y de las pruebas de Pacientes con Testcontainers. El piloto local sobre PostgreSQL 19 se documenta en el [paso 14](PASO-14.md). [Requisitos de Spring Boot](https://docs.spring.io/spring-boot/system-requirements.html) · [Abrir proyectos Maven en IntelliJ](https://www.jetbrains.com/help/idea/maven-support.html)
+El proyecto usa Spring Boot 4.2.0, que gestiona Flyway 12.11.0. PostgreSQL 17 es la referencia de `compose.yaml` y de las pruebas de Pacientes con Testcontainers. La [validación académica](validacion-academica.md#postgresql-y-flyway) registra el piloto sobre PostgreSQL 19. [Requisitos de Spring Boot](https://docs.spring.io/spring-boot/system-requirements.html) · [Abrir proyectos Maven en IntelliJ](https://www.jetbrains.com/help/idea/maven-support.html)
 
 ## 2. Levantar PostgreSQL
 
@@ -34,7 +34,7 @@ Abre `PacientesApplication.java` en `src/main/java/pe/edu/solidaridad/pacientes`
 
 ## 4. Probar desde PowerShell y comprobar la fila en SQL
 
-Con la API y el gateway en ejecución, inicia sesión con una cuenta de recepción y asigna su token de acceso a `$token` en PowerShell. El DNI ficticio empieza con cero para verificar que el sistema lo conserva. Si vuelves a ejecutar el bloque completo, cambia el DNI a otro ficticio de ocho dígitos. Consulta la [guía de autenticación](PASO-3.md) para ver las rutas de inicio de sesión y usuarios.
+Con la API y el gateway en ejecución, inicia sesión con una cuenta de recepción y asigna su token de acceso a `$token` en PowerShell. El DNI ficticio empieza con cero para verificar que el sistema lo conserva. Si vuelves a ejecutar el bloque completo, cambia el DNI a otro ficticio de ocho dígitos. Consulta el [contrato de autenticación](openapi-operaciones.yaml) para ver las rutas de inicio de sesión y usuarios.
 
 ```powershell
 $base = 'http://127.0.0.1:8090/api/v1/pacientes'

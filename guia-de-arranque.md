@@ -51,7 +51,7 @@ En otra terminal situada en la raíz del repositorio, ejecuta el comprobador de 
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\comprobar-arranque.ps1 -Etapa Farmacia
 ```
 
-Si usas Docker Compose en 5433, agrega `-PuertoPostgres 5433`. Un 401 en una ruta protegida es el resultado esperado del comprobador sin sesión. Para probar el recorrido completo con datos ficticios, sigue la [prueba integral](PASO-11.md) y la [demostración por roles](cierre-academico.md#demostración-por-roles).
+Si usas Docker Compose en 5433, agrega `-PuertoPostgres 5433`. Un 401 en una ruta protegida es el resultado esperado del comprobador sin sesión. Para probar el recorrido completo con datos ficticios, sigue la [prueba integral](cierre-academico.md#pruebas-y-contratos) y la [demostración por roles](cierre-academico.md#demostración-por-roles).
 
 | Si ves esto | Revisa esto |
 | --- | --- |
@@ -59,3 +59,15 @@ Si usas Docker Compose en 5433, agrega `-PuertoPostgres 5433`. Un 401 en una rut
 | Flyway indica un checksum distinto | Comprueba si hay cambios locales en las migraciones aplicadas. Conserva su versión publicada y usa una migración nueva para futuros cambios de esquema. |
 | Vite abre el portal, pero falla el inicio de sesión | Comprueba que Autenticación y Gateway estén activos. En desarrollo, Vite reenvía `/api/v1` al puerto 8090. Si configuraste otro puerto de Gateway, define `GATEWAY_URL` en la terminal de Vite antes de arrancarlo. |
 | Abre Recepción, pero falla otro módulo | Inicia la aplicación del módulo y revisa el comprobador de la etapa completa. |
+
+## Arranque por etapas
+
+Para revisar una puesta en marcha local por módulo, ejecuta el comprobador desde la raíz con `-Etapa Admision`, `-Etapa Atencion` y `-Etapa Farmacia`. Mantén encendidos los servicios de las etapas anteriores.
+
+| Etapa | Servicios que intervienen | Evidencia |
+| --- | --- | --- |
+| Admisión | PostgreSQL, Pacientes, Autenticación, Citas, Gateway y portal | Iniciar sesión, crear una ficha ficticia y reservar una cita. |
+| Atención | Añade Caja y Clínica | Cobrar la cita, guardar la consulta y emitir una receta. |
+| Farmacia | Añade Notificaciones y Farmacia | Abrir la receta desde Avisos y comprobar la entrega y el saldo. |
+
+Para observar el arranque en varias rondas, agrega `-Rondas 5 -IntervaloSegundos 10`. Registra la hora y el servicio de cada incidencia y vuelve a comprobar la etapa después de recuperarlo. El [acta de jornada simulada](acta-de-jornada-simulada.md) documenta una ejecución completa.

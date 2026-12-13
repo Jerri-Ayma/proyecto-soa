@@ -27,7 +27,7 @@ Para iniciar todos los módulos del portal, usa la [guía de arranque local](../
 
 La sesión se conserva en memoria del navegador. Recargar la página o dejar vencer el token te devuelve al inicio de sesión. Los datos de los pacientes y las citas se consultan desde la API.
 
-Para probar el rol **Médico** y el registro de consultas, sigue los pasos de [atención médica e historia clínica](../PASO-5.md).
+Para probar el rol **Médico** y el registro de consultas, sigue la [demostración por roles](../cierre-academico.md#demostración-por-roles).
 
 ## Cómo se organiza el código
 

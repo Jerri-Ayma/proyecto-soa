@@ -49,4 +49,4 @@ Después de comparar los conteos, se iniciaron los ocho servicios apuntando a la
 
 La simulación comprobó que el recorrido vigente se puede ejecutar en una base nueva, continuar después de una interrupción de Farmacia y consultar sus datos al restaurar el respaldo. El ejercicio aporta evidencia al piloto académico. Las metas de disponibilidad sostenida, tiempos del personal y recuperación operativa requieren mediciones del policlínico.
 
-Procedimientos de referencia: [guía de arranque](guia-de-arranque.md), [piloto local](PASO-13.md), [monitoreo](monitoreo-y-alertas.md) y [respaldo y recuperación](auditoria-clinica-y-recuperacion.md).
+Procedimientos de referencia: [guía de arranque](guia-de-arranque.md), [arranque por etapas](guia-de-arranque.md#arranque-por-etapas), [monitoreo](monitoreo-y-alertas.md) y [respaldo y recuperación](auditoria-clinica-y-recuperacion.md).

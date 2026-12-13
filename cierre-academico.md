@@ -16,7 +16,7 @@ Para preparar PostgreSQL, configurar los servicios y verificar el portal desde W
 
 ## Pruebas y contratos
 
-Desde la raíz del repositorio, ejecuta la [prueba integral](PASO-11.md). Guarda el CSV fuera del repositorio si lo usas como evidencia.
+Con los ocho servicios en ejecución, inicia la prueba integral desde la raíz. Pide la cuenta de Administración y su contraseña. Para guardar una medición de 10 a 50 solicitudes por operación, puedes pasar `-Muestras 20 -ReporteCsv .\rendimiento-local.csv` y conservar el CSV fuera del commit.
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\probar-integracion.ps1
@@ -25,6 +25,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\probar-integracion.ps1
 Cada ejecución crea registros ficticios y desactiva sus cuentas temporales. Comprueba la rotación del token de renovación, el cierre de sesión, los permisos por rol, el padrón, el PDF, Laboratorio, derivaciones, la encuesta y las transiciones de Caja y BPM. Para revisar el respaldo y la auditoría, sigue la [guía de recuperación](auditoria-clinica-y-recuperacion.md) y la [consulta de auditoría de Caja](facturacion-y-auditoria-de-caja.md).
 
 La [validación académica](validacion-academica.md) contiene la evidencia con los ocho servicios y PostgreSQL 19 aislado, incluidos los resultados de permisos y latencia. El [registro en BPM](registro-de-pacientes-bpm.md#comprobar-los-cierres-del-registro) documenta los tres desenlaces y cómo volver a comprobarlos.
+
+Para probar un JWT de acceso vencido, ejecuta `JwtVencidoTest.java` en el módulo Gateway desde IntelliJ. Desde Maven puedes usar `mvn -f servicios/gateway/pom.xml "-Dtest=JwtVencidoTest" test`. La prueba monta su propio emisor local y comprueba que solo el JWT vigente llegue al servicio simulado.
 
 El token de renovación se almacena como hash, se rota en cada uso y vence ocho horas después del inicio de sesión. Cerrar sesión por API revoca la renovación. El JWT de acceso ya emitido conserva su vigencia restante de hasta 15 minutos. El portal conserva los tokens en memoria y limpia la sesión al salir.
 
@@ -64,7 +66,7 @@ Usa una fila por intento. En un registro exitoso, compara todos los datos guarda
 | Orquestación | [Tareas, transiciones y evidencia BPM](trazabilidad-bpm.md) |
 | Seguridad, infraestructura y recuperación | [Auditoría y respaldo](auditoria-clinica-y-recuperacion.md) y [monitoreo y alertas](monitoreo-y-alertas.md) |
 | Indicadores | [Piloto de disponibilidad](disponibilidad-de-horarios.md) y [muestras anónimas](disponibilidad-de-horarios.csv) |
-| Pruebas y arranque reproducible | [Validación académica](validacion-academica.md), [prueba integral](PASO-11.md) y [guía de arranque](guia-de-arranque.md) |
+| Pruebas y arranque reproducible | [Validación académica](validacion-academica.md), [prueba integral](#pruebas-y-contratos), [guía de arranque](guia-de-arranque.md) y [acta de simulación](acta-de-jornada-simulada.md) |
 
 El portal mantiene el recorrido Recepción → Caja → Médico → Farmacia. Laboratorio, la sala de teleconsulta, el buzón y los comprobantes se demuestran en local. El piloto académico proporciona evidencia controlada. Las metas de disponibilidad con solicitudes reales, capacidad diaria, nivel de servicio y retorno de inversión requieren datos operativos del policlínico.
 
@@ -75,7 +77,17 @@ El portal mantiene el recorrido Recepción → Caja → Médico → Farmacia. La
 | Mejoras al flujo académico | Evaluar confirmación de asistencia, lista de espera, filtro por profesional, ticket previo y reenvío de otros correos cuando exista una necesidad concreta. Cada cambio requiere validar su efecto sobre los roles y el orden de atención. |
 | Piloto operativo | Acordar con el policlínico quién registra el horario originalmente solicitado, cómo se miden los tiempos de atención y qué indicadores se compararán con su línea base. Ejecutar la capacitación y registrar incidencias con datos autorizados. |
 | Seguridad e infraestructura de despliegue | Configurar HTTPS y cifrado interno donde aplique, cuentas diferenciadas de PostgreSQL, custodia de secretos, límites de solicitudes, respaldo periódico y observabilidad histórica. Validar los controles antes de abrir el acceso fuera del equipo. |
-| Integraciones externas | Evaluar correo y SMS, teleconsulta, RENIEC, historias clínicas externas por SOAP/XML/HL7, pasarela de pagos y comprobantes fiscales reales. Empezar por el caso priorizado en la [evaluación de integraciones externas](PASO-19-evaluacion-integraciones-externas.md). |
+| Integraciones externas | Evaluar correo y SMS, teleconsulta, RENIEC, historias clínicas externas por SOAP/XML/HL7, pasarela de pagos y comprobantes fiscales reales. Empezar por el caso priorizado en la [evaluación de integraciones externas](#evaluación-de-integraciones-externas). |
 | Canales y ampliaciones | Evaluar el portal del paciente, la app móvil y diagnóstico por imágenes según prioridades, usuarios y requisitos definidos de acceso y privacidad. |
 
 El plano de arquitectura de la página 30 del PDF contempla portal del paciente, aplicación móvil, limitación de solicitudes, SMS, HCE externa y pasarela de pagos. Esas capacidades pertenecen al diseño de despliegue. El plan de evolución de la página 51 queda recogido arriba con condiciones para iniciar cada etapa.
+
+## Evaluación de integraciones externas
+
+| Integración | Requisitos y esfuerzo | Utilidad |
+| --- | --- | --- |
+| Correo | Remitente verificado, credenciales de prueba y gestión de entregas. Esfuerzo bajo a medio al reutilizar la cola. | Comprobar la entrega de confirmaciones y avisos a un buzón externo. |
+| Teleconsulta | Salas por cita, acceso del médico e invitación temporal para el paciente. Esfuerzo medio. | Realizar una videollamada y conservar la atención en la historia. |
+| Caja | Datos fiscales, formato y firma del comprobante y respuesta del sistema de emisión. Esfuerzo alto. | Vincular el cobro con la emisión electrónica y consultar su estado. |
+
+Para una ampliación académica posterior, el correo es el primer candidato por su menor esfuerzo y el aprovechamiento de la cola existente.

@@ -17,7 +17,7 @@ Los bloques de confirmación de asistencia, lista de espera y ticket previo al p
 
 ## Repetir las comprobaciones
 
-Ejecuta la [prueba integral](PASO-11.md), sigue la [comprobación de monitoreo](monitoreo-y-alertas.md) y usa el [procedimiento de respaldo y restauración](auditoria-clinica-y-recuperacion.md). Para el piloto, registra un intento por fila en el formato que admite `medir-piloto.ps1`. Cronometra desde que se inicia cada tarea hasta que aparece la confirmación en pantalla. Usa fichas ficticias y guarda las muestras fuera del repositorio.
+Ejecuta la [prueba integral](cierre-academico.md#pruebas-y-contratos), sigue la [comprobación de monitoreo](monitoreo-y-alertas.md) y usa el [procedimiento de respaldo y restauración](auditoria-clinica-y-recuperacion.md). Para el piloto, registra un intento por fila en el formato que admite `medir-piloto.ps1`. Cronometra desde que se inicia cada tarea hasta que aparece la confirmación en pantalla. Usa fichas ficticias y guarda las muestras fuera del repositorio.
 
 ## Resultados del 13 de diciembre de 2026
 
@@ -55,3 +55,7 @@ El 13 de diciembre de 2026 se repitió la prueba integral con una base vacía ai
 | `CONFIRMACION_PUBLICADA` | Tras iniciar Notificaciones, otra ficha generó un correo con `PAC-…`. El mensaje de la ficha retirada permaneció ausente. |
 
 El [procedimiento de registro BPM](registro-de-pacientes-bpm.md#comprobar-los-cierres-del-registro) permite repetir la comprobación con fichas ficticias. Las migraciones publicadas conservaron su contenido.
+
+## PostgreSQL y Flyway
+
+`compose.yaml` y las pruebas de Pacientes con Testcontainers usan PostgreSQL 17. El piloto académico se realizó en PostgreSQL 19 con Flyway 12.11.0. En la primera comprobación aislada, Flyway aplicó 16 migraciones y validó sus versiones y sumas de verificación al volver a iniciar los seis módulos con migraciones. El arranque final volvió a comprobar las migraciones vigentes en una base nueva. El aviso de versión verificada hasta PostgreSQL 18 se conservó.

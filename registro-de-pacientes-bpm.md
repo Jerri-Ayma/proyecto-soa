@@ -29,7 +29,7 @@ Si se pierde la respuesta del servicio, el portal indica que se debe buscar el D
 4. Entra como **Administración**, abre **Procesos → Registro de pacientes** y consulta ese código. Comprueba **Confirmación publicada** y abre **Correo de prueba** para ver el mensaje. Si el proceso aún está pendiente, espera unos segundos y pulsa **Actualizar**.
 5. Abre **Reportes** y elige la fecha de hoy según Lima. Debe aumentar el número de mediciones de registro. Reserva también una cita para comprobar el indicador de agendamiento. Elige en el reporte el día en que la reservaste.
 
-El [contrato de procesos y admisión](openapi-procesos.yaml) documenta las rutas utilizadas. La [prueba integral](PASO-11.md) comprueba el registro, la confirmación, las tres transiciones médicas y los indicadores.
+El [contrato de procesos y admisión](openapi-procesos.yaml) documenta las rutas utilizadas. La [prueba integral](cierre-academico.md#pruebas-y-contratos) comprueba el registro, la confirmación, las tres transiciones médicas y los indicadores.
 
 ## Comprobar los cierres del registro
 

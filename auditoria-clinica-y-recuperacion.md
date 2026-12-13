@@ -21,7 +21,7 @@ El portal genera filas `HISTORIA`, `RECETA`, `EXAMENES` y `DERIVACIONES`. La acc
 
 ## Probar la API
 
-Los contratos describen las [lecturas clínicas](openapi-clinica.yaml) y los [indicadores e inasistencias](openapi-indicadores.yaml). La [prueba integral](PASO-11.md) comprueba el flujo de atención, los permisos del detalle clínico, el estado de inasistencia y que el enlace de encuesta incremente el reporte una sola vez.
+Los contratos describen las [lecturas clínicas](openapi-clinica.yaml) y los [indicadores e inasistencias](openapi-indicadores.yaml). La [prueba integral](cierre-academico.md#pruebas-y-contratos) comprueba el flujo de atención, los permisos del detalle clínico, el estado de inasistencia y que el enlace de encuesta incremente el reporte una sola vez.
 
 ## Respaldar y restaurar una base de demostración
 
