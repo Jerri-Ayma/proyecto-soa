@@ -15,6 +15,6 @@
 | 16 dic. 2026 | 4 | 3 | 1 |
 | Total | 12 | 9 | 3 |
 
-La lectura coincidió con el resultado de la reserva en los 12 casos. [Muestras anonimizadas](disponibilidad-de-horarios.csv).
+La lectura coincidió con el resultado de la reserva en los 12 casos. Los turnos ocupados fueron el 14 a las 08:30, el 15 a las 09:00 y el 16 a las 08:00, en hora de Lima.
 
 El 75 % refleja las tres ocupaciones preparadas. La meta del 85 % del PDF (p. 49) requiere registrar las solicitudes originales de pacientes a lo largo de un período representativo y dividir las horas inicialmente disponibles entre todas las solicitadas. El piloto comprueba la medición y la coherencia de la API en una muestra controlada.

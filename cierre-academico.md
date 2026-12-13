@@ -65,7 +65,7 @@ Usa una fila por intento. En un registro exitoso, compara todos los datos guarda
 | Flujo, permisos y contratos | [Inventario y equivalencias con el anexo](rutas-permisos-y-contratos.md) |
 | Orquestación | [Tareas, transiciones y evidencia BPM](trazabilidad-bpm.md) |
 | Seguridad, infraestructura y recuperación | [Auditoría y respaldo](auditoria-clinica-y-recuperacion.md) y [monitoreo y alertas](monitoreo-y-alertas.md) |
-| Indicadores | [Piloto de disponibilidad](disponibilidad-de-horarios.md) y [muestras anónimas](disponibilidad-de-horarios.csv) |
+| Indicadores | [Método y resultados del piloto de disponibilidad](disponibilidad-de-horarios.md) |
 | Pruebas y arranque reproducible | [Validación académica](validacion-academica.md), [prueba integral](#pruebas-y-contratos), [guía de arranque](guia-de-arranque.md) y [acta de simulación](acta-de-jornada-simulada.md) |
 
 El portal mantiene el recorrido Recepción → Caja → Médico → Farmacia. Laboratorio, la sala de teleconsulta, el buzón y los comprobantes se demuestran en local. El piloto académico proporciona evidencia controlada. Las metas de disponibilidad con solicitudes reales, capacidad diaria, nivel de servicio y retorno de inversión requieren datos operativos del policlínico.
