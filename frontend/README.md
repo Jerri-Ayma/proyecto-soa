@@ -4,6 +4,8 @@ Interfaz local del Policlínico Solidaridad con React, TypeScript, Tailwind CSS 
 
 ## Ejecutar en Windows
 
+Para iniciar todos los módulos del portal, usa la [guía de arranque local](../guia-de-arranque.md). Los pasos siguientes corresponden al recorrido de admisión.
+
 1. Deja ejecutándose **AutenticacionApplication**, **PacientesApplication**, **CitasApplication** y **GatewayApplication** en IntelliJ, junto con PostgreSQL local.
 2. Abre PowerShell en la raíz de `proyecto-soa`. Comprueba que tienes Node.js 24 o Node.js 22.12 en adelante y npm. [Descargar Node.js](https://nodejs.org/en/download)
 3. En la terminal ejecuta:

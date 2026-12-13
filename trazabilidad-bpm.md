@@ -18,7 +18,7 @@ Correspondencia de todas las tareas de la descomposición de pp. 18–21 y del d
 | A3 T1. Capturar los datos del DNI | Formulario y validación en Pacientes | Alta 201 y edición probadas. Verificación externa de identidad aplazada. |
 | A3 T2. Pedir correo y teléfono | Captura humana y campos de contacto | La prueba comprueba correo de alta y teléfono al editar. |
 | A3 T3. Guardar ficha | `crearFicha` llama a Pacientes. Evento de alta completa `registro` | Validación dirigida de Flowable, alta 201, auditoría y ausencia de alta duplicada. |
-| A3 T4. Confirmar por correo | `decidirCorreo → autorizarConfirmacion → confirmacion` con destinatario `.test`; sin correo de prueba toma `cerrarSinCorreo` | La prueba integral comprueba `PAC-…`, buzón y `CONFIRMACION_PUBLICADA`. Correo real aplazado. |
+| A3 T4. Confirmar por correo | `decidirCorreo → autorizarConfirmacion → confirmacion` con destinatario `.test`; sin correo de prueba toma `cerrarSinCorreo` | La prueba integral comprueba `PAC-…`, buzón y `CONFIRMACION_PUBLICADA`. La prueba de cierre confirmó `SIN_CORREO_DE_PRUEBA` al omitir el correo. Correo real aplazado. |
 | A4 T1. Seleccionar especialidad | Pantalla de reserva consulta especialidad, fecha y horas | Piloto y prueba de agenda. |
 | A4 T2. Guardar solicitud | `POST /citas`, código `CITA-…`, evento `RESERVADA` y confirmación local | Se verifica 201, evento, mensaje y reenvío. |
 
@@ -54,8 +54,8 @@ Correspondencia de todas las tareas de pp. 22–26 y del diagrama con carriles d
 | P. 28, confirmar y luego asistir | Confirmación de correo y cita `PROGRAMADA` | El correo se publica y puede reenviarse. La confirmación de asistencia es una operación distinta y está aplazada. |
 | P. 28, existe/no existe el paciente | Búsqueda en el portal. El existente se puede reservar y el nuevo pasa por `crearFicha` | Pruebas de alta, búsqueda, duplicado y reserva. La decisión está en Recepción. |
 | P. 28, DNI inválido | Validación 400 y corrección en el formulario | Prueba integral de formato inválido. Cambio de documento físico fuera del sistema. |
-| P. 28, correo inválido | Validación del campo. `cerrarSinCorreo` si no corresponde correo de prueba | Evidencia de implementación para la rama sin correo. Captura de otro contacto depende de Recepción. La prueba integral sí evidenció la rama de confirmación publicada. |
-| P. 28, error del alta o abandono | Fallo incierto devuelve 503 y se verifica el DNI antes de reintentar. Abandonar un formulario inconcluso no abre una instancia. Una ficha eliminada con publicación pendiente puede cerrar como retirada | Fallo y respuesta perdida probados. Rama retirada identificada en el código y eventos; la prueba integral citada no afirma volver a ejecutarla. |
+| P. 28, correo inválido | Validación del campo. `cerrarSinCorreo` si no corresponde correo de prueba | Se comprobó el fin de la instancia sin correo de prueba y la ausencia de mensaje. Captura de otro contacto depende de Recepción. |
+| P. 28, error del alta o abandono | Fallo incierto devuelve 503 y se verifica el DNI antes de reintentar. Abandonar un formulario inconcluso no abre una instancia. Una ficha eliminada con publicación pendiente puede cerrar como retirada | Fallo y respuesta perdida probados. En la prueba de cierre, Administración retiró la ficha con el mensaje pendiente y la misma instancia terminó como `CONFIRMACION_RETIRADA`. |
 | P. 29, cita inexistente | Búsqueda y validación por código o paciente. Permite corregir la entrada y buscar de nuevo | Contratos de Citas, Caja y Clínica y validaciones de recurso inexistente. |
 | P. 29, pago rechazado y §5.3 fallo de pago → cancelar | Error de pago deja la cita pendiente de Caja. Un pago válido lleva a `medico` | La integración rechaza conflictos y prueba reintento tras anulación. Cancelar automáticamente ante error cambiaría el flujo. Rechazo por proveedor real queda aplazado. |
 | Pp. 28–29, ausencia → liberar/reprogramar | `NO_ASISTIO` tras el fin del turno. `cerrarDesdeCaja` o `cerrarAtencion` según tarea activa | Portal e indicadores verificados en el paso 22. El turno vencido se cierra, sin reasignación automática. |
@@ -71,8 +71,8 @@ Correspondencia de todas las tareas de pp. 22–26 y del diagrama con carriles d
 | --- | --- | --- |
 | `solicitudRegistroPaciente` | `recibirSolicitudPaciente`: inicio → `crearFicha`; `responderAlta`: tarea → fin | Tarea completada en historial, 201 y Location. Prueba dirigida de fallos. |
 | `solicitudRegistroConsulta` | `recibirSolicitudConsulta`: inicio → `guardarConsulta`; `responderConsulta`: tarea → fin | Tarea completada en historial, 201 y Location. Prueba dirigida de fallos. |
-| `registroPacientes` | `iniciarRegistro`: inicio → `registro`; `resolverCorreo`: decide correo; `autorizarCorreo`: autoriza; `esperarCorreo`: espera confirmación; `cerrarConfirmacion`: fin | La prueba integral verifica la rama publicada. La alternativa `RETIRADO` está definida en `ProcesosRegistro`. |
-| `registroPacientes` | `cerrarSinCorreo`: decisión → fin cuando no se requiere correo de prueba | Salida `SIN_CORREO_DE_PRUEBA` identificada en código. El piloto usó un paciente sin correo y verificó que pudo reservar. |
+| `registroPacientes` | `iniciarRegistro`: inicio → `registro`; `resolverCorreo`: decide correo; `autorizarCorreo`: autoriza; `esperarCorreo`: espera confirmación; `cerrarConfirmacion`: fin | La prueba integral verifica la rama publicada. La prueba de cierre confirma la alternativa retirada y el orden `REGISTRADO → RETIRADO`. |
+| `registroPacientes` | `cerrarSinCorreo`: decisión → fin cuando no se requiere correo de prueba | La prueba de cierre verificó `SIN_CORREO_DE_PRUEBA`, fin de la instancia en el historial y ausencia de mensaje. |
 | `atencionMedica` | `iniciarRecepcion`: inicio → `recepcion`; `irACaja`: `recepcion` → `caja`; `resolverCaja`: decide al completar Caja | Reserva creada y proceso pendiente en Caja. |
 | `atencionMedica` | `irAMedico`: pago confirmado → `medico`; `resolverClinica`: resuelve cierre; `cerrarAtencion`: fin | Pago y consulta probados con estado final `ATENDIDA`. La rama de ausencia desde Médico está definida en `ProcesosAtencion`. |
 | `atencionMedica` | `cerrarDesdeCaja`: fin sin pago confirmado | Eventos `CANCELADA` o `NO_ASISTIO` antes de Médico. La cancelación y la inasistencia se verificaron en sus pruebas funcionales. |
@@ -81,3 +81,5 @@ Correspondencia de todas las tareas de pp. 22–26 y del diagrama con carriles d
 | `facturacionCitas` | `guardarVigente`: fin vigente; `guardarAnulacion`: fin anulado | La integración verifica `VIGENTE` al completar la atención y `ANULADO` tras la anulación. |
 
 Fuentes de evidencia del repositorio: `registro-de-pacientes-bpm.md`, `flujo-de-atencion-bpm.md`, `facturacion-y-auditoria-de-caja.md`, `probar-integracion.ps1`, `validacion-academica.md` y los BPMN y adaptadores `Procesos*` de Citas. Las comprobaciones funcionales previas de citas y del paso 22 respaldan cancelación e inasistencia. El nuevo [piloto de disponibilidad](disponibilidad-de-horarios.md) verifica la decisión de disponibilidad en la versión publicada.
+
+[Procedimiento de comprobación de los tres cierres](registro-de-pacientes-bpm.md#comprobar-los-cierres-del-registro).

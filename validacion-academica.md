@@ -43,3 +43,15 @@ Las tres reservas usaron horarios que el portal ofrecía. Esa muestra demuestra 
 | Citas del paciente | 10 | 34,27 |
 | Historia clínica | 10 | 6,74 |
 | Receta en Farmacia | 10 | 6,59 |
+
+## Verificación final del arranque y el registro BPM
+
+El 13 de diciembre de 2026 se repitió la prueba integral con una base vacía aislada de PostgreSQL 19. Pacientes aplicó sus migraciones, Citas desplegó los modelos y el [comprobador de arranque](guia-de-arranque.md#4-abre-el-portal-y-comprueba-el-arranque) confirmó los ocho servicios, PostgreSQL y Vite. Pasaron de nuevo la prueba funcional y las comprobaciones de permisos de los seis roles. El P95 de inicio de sesión fue **64,73 ms** con diez solicitudes secuenciales. El resultado corresponde al entorno local de prueba.
+
+| Resultado BPM | Comprobación |
+| --- | --- |
+| `SIN_CORREO_DE_PRUEBA` | La API mostró el desenlace esperado. El historial de Flowable registró el fin y la cola tuvo cero mensajes para esa ficha. |
+| `CONFIRMACION_RETIRADA` | Se esperó a que el proceso quedara pendiente de confirmación, con un mensaje habilitado y sin publicar. Recepción recibió `403` al intentar eliminar. Administración eliminó la ficha. La misma instancia terminó, registró `REGISTRADO → RETIRADO` y el mensaje dejó de existir. |
+| `CONFIRMACION_PUBLICADA` | Tras iniciar Notificaciones, otra ficha generó un correo con `PAC-…`. El mensaje de la ficha retirada permaneció ausente. |
+
+El [procedimiento de registro BPM](registro-de-pacientes-bpm.md#comprobar-los-cierres-del-registro) permite repetir la comprobación con fichas ficticias. Las migraciones publicadas conservaron su contenido.

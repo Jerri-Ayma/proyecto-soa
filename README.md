@@ -1,8 +1,12 @@
-# Paso 1 · Servicio de pacientes
+# Policlínico Solidaridad · Proyecto SOA
+
+Consulta la [guía de arranque local](guia-de-arranque.md) para iniciar los ocho servicios y el portal. El [cierre académico](cierre-academico.md) enlaza la demostración por roles, los contratos, las pruebas y el plan de evolución.
+
+## Guía original del servicio de Pacientes
 
 Este módulo del proyecto SOA del Policlínico Solidaridad permite registrar, consultar, editar y dar de baja a pacientes. El proyecto incluye [citas](servicios/citas/README.md), [autenticación con API Gateway](PASO-3.md), el [portal de admisión](frontend/README.md), [atención médica e historia clínica](PASO-5.md), [receta médica digital](PASO-6.md), [farmacia y dispensación](PASO-7.md), [caja, pagos y comprobantes](PASO-8.md), [notificaciones](PASO-9.md), la [integración del flujo de atención](PASO-10.md), las [pruebas integrales](PASO-11.md), la [guía de capacitación](PASO-12.md), el [piloto de puesta en marcha](PASO-13.md), la [revisión de Flyway con PostgreSQL 19](PASO-14.md), el [reporte de citas](PASO-15.md), [laboratorio](PASO-16.md), [teleconsulta](PASO-17.md), el [desglose del reporte de citas](PASO-18.md), la [evaluación de integraciones externas](PASO-19-evaluacion-integraciones-externas.md), la [gestión y auditoría de fichas](PASO-20-gestion-de-pacientes.md), la [búsqueda de consultas médicas](PASO-21-busqueda-de-consultas.md), los [indicadores operativos de citas](PASO-22-indicadores-de-citas.md), la [satisfacción del paciente](PASO-23-satisfaccion-del-paciente.md), la [encuesta del paciente](PASO-24-encuesta-del-paciente.md), la [auditoría clínica con respaldo y restauración](auditoria-clinica-y-recuperacion.md), el [flujo BPM de atención](flujo-de-atencion-bpm.md), el [registro de pacientes en BPM](registro-de-pacientes-bpm.md), el [monitoreo y las alertas de acceso](monitoreo-y-alertas.md) y la [facturación y auditoría de Caja](facturacion-y-auditoria-de-caja.md).
 
-## 1. Abrir el proyecto en IntelliJ IDEA Community 2025.1.1.1
+## 1. Abrir el proyecto en IntelliJ IDEA
 
 1. Extrae el ZIP. En IntelliJ abre el archivo `pom.xml` con **File → Open** y elige abrirlo como proyecto si aparece esa opción.
 2. Ve a **File → Project Structure → Project** y selecciona **JDK 21** como SDK. Si hace falta, usa la opción **Download JDK**.
@@ -77,13 +81,13 @@ Con Docker Desktop activo, abre **Maven → Lifecycle → test** y haz doble cli
 | `PacienteRespuesta.java` | Define explícitamente qué campos se devuelven al cliente. |
 | `PacienteRepository.java` | Usa Spring Data JPA para guardar y consultar registros. |
 | `PacienteService.java` | Coordina las operaciones y traduce el DNI duplicado y el paciente ausente a respuestas HTTP. |
-| `PacienteController.java` | Expone las tres rutas REST y valida los parámetros de entrada. |
+| `PacienteController.java` | Expone las rutas REST de consulta y gestión de fichas y valida los parámetros de entrada. |
 | `PacientesIntegrationTest.java` | Prueba las rutas, el rechazo de duplicados, el formato del DNI y la persistencia en PostgreSQL. |
 | `openapi.yaml` | Documenta las rutas y los datos de esta entrega en un contrato reutilizable. |
 | `.gitignore` | Excluye compilados, configuración local del editor y archivos de entorno del control de versiones. |
 
 ## Correcciones aplicadas a la especificación
 
-- **Páginas 52 y 53.** La búsqueda exacta por DNI queda en `GET /api/v1/pacientes/buscar?dni=01234567`. Se conserva `GET /api/v1/pacientes/{id}` para el ID interno y la raíz `/pacientes` queda disponible para un listado paginado en un paso posterior.
+- **Páginas 52 y 53.** La búsqueda exacta por DNI queda en `GET /api/v1/pacientes/buscar?dni=01234567`. Se conserva `GET /api/v1/pacientes/{id}` para el ID interno y la raíz `/pacientes` ofrece el listado paginado con `page` y `size`.
 - **Requisito RF01.** La consulta por ID y la búsqueda de admisión por DNI son operaciones distintas. El contrato fija `200` cuando existe el paciente, `404` cuando no se encuentra y `400` para entradas inválidas.
 - **Registro.** La API responde `201` con la ruta del recurso creado y `409` si el DNI ya existe. PostgreSQL aplica la unicidad.

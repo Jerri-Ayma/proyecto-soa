@@ -53,7 +53,9 @@ La numeración RF se reinicia en cada proceso. Las tablas de requisitos no funci
 | §7.3, p. 43 | Confidencialidad, respaldo y controles de base | Roles y respuestas acotadas. Se restauró un respaldo de PostgreSQL, se compararon siete tablas y se recuperó una ficha por API. Los usuarios diferenciados de PostgreSQL quedan aplazados. |
 | §7.4, p. 43 | Actualización, auditoría y alertas | Revisión de Flyway/PG19, auditoría de ficha, lecturas clínicas y comprobantes. Alerta del Gateway y recuperación de Farmacia comprobadas. El mantenimiento periódico forma parte de la operación posterior. |
 | §§6, 8 y 9, pp. 37 y 44–45 | Observabilidad, piloto y capacitación | Panel local, tiempos BPM, guías de piloto y capacitación. Prometheus/Grafana, ELK, Jaeger, retención operativa y capacitación en el policlínico quedan aplazados. |
-| §§9 y plan de pruebas, pp. 45–48 y 51 | Pruebas, puesta en marcha y producción | Automatización PowerShell y pruebas del proyecto. Se verificaron REST, roles, vencimiento, integración, rendimiento local y flujos. Postman, RestAssured, JMeter y producción se mantienen como herramientas o etapas propuestas. La guía de arranque sigue pendiente. |
+| §§9 y plan de pruebas, pp. 45–48 y 51 | Pruebas, puesta en marcha y producción | Automatización PowerShell y pruebas del proyecto. Se verificaron REST, roles, vencimiento, integración, rendimiento local y flujos. Postman, RestAssured, JMeter y producción se mantienen como herramientas o etapas propuestas. La [guía de arranque](guia-de-arranque.md) y el [cierre académico](cierre-academico.md) reúnen los pasos verificados y el plan de evolución. |
+
+La figura 7 (p. 30) también contempla portal del paciente, aplicación móvil, límites de solicitudes, SMS, conexión con HCE externa por SOAP/XML/HL7 y pasarela de pagos. Esas diferencias quedan identificadas en el [plan de evolución](cierre-academico.md#plan-de-evolución).
 
 ## Indicadores del PDF
 

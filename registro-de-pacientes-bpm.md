@@ -30,3 +30,17 @@ Si se pierde la respuesta del servicio, el portal indica que se debe buscar el D
 5. Abre **Reportes** y elige la fecha de hoy según Lima. Debe aumentar el número de mediciones de registro. Reserva también una cita para comprobar el indicador de agendamiento. Elige en el reporte el día en que la reservaste.
 
 El [contrato de procesos y admisión](openapi-procesos.yaml) documenta las rutas utilizadas. La [prueba integral](PASO-11.md) comprueba el registro, la confirmación, las tres transiciones médicas y los indicadores.
+
+## Comprobar los cierres del registro
+
+Usa una base de demostración y fichas ficticias. Para aislar las dos ramas que no publican correo, deja activos Pacientes, Autenticación, Citas y Gateway con la [configuración local](guia-de-arranque.md). Puedes iniciar Notificaciones al finalizar los dos primeros casos.
+
+| Caso | Pasos | Resultado esperado en Administración → Procesos → Registro de pacientes |
+| --- | --- | --- |
+| Alta sin correo de prueba | Registra como Recepción una ficha sin correo. Anota su código y búscalo como Administración en Procesos. | **Ficha registrada sin correo de prueba** (`SIN_CORREO_DE_PRUEBA`). La instancia termina y no se encola un mensaje. |
+| Ficha retirada con el correo pendiente | Con Notificaciones detenido, registra como Recepción otra ficha con correo `.test`. Busca el código como Administración y espera a que quede pendiente de confirmación. En **Pacientes**, busca esa ficha sin citas ni historia y usa **Dar de baja** como Administración para eliminarla. Vuelve a consultar el mismo código en Procesos. | **Confirmación retirada** (`CONFIRMACION_RETIRADA`). Se cierra la misma instancia, se elimina el mensaje pendiente y la consulta de la ficha devuelve `404`. |
+| Control de publicación | Inicia Notificaciones y registra una tercera ficha con otra dirección `.test`. Consulta su proceso y el buzón. | **Confirmación publicada** (`CONFIRMACION_PUBLICADA`). El correo de control contiene el código `PAC-…` y el destinatario de la ficha retirada sigue ausente del buzón. |
+
+Pulsa **Actualizar** si el evento aún se está procesando. El estado también se puede comprobar en `GET /api/v1/procesos/pacientes/{id}` con una sesión de Administración. La baja de una ficha sin vínculos se realiza mediante `DELETE /api/v1/pacientes/{id}`; la prueba de cierre comprobó que Recepción recibe `403`.
+
+El 13 de diciembre de 2026 se comprobaron los tres casos por API sobre PostgreSQL 19 aislado. Se verificó el final de las dos instancias en `bpm.act_hi_procinst`, el orden `REGISTRADO → RETIRADO` en el caso de baja y la ausencia del mensaje retirado incluso después de iniciar Notificaciones. [Resultados de la verificación final](validacion-academica.md#verificación-final-del-arranque-y-el-registro-bpm).
