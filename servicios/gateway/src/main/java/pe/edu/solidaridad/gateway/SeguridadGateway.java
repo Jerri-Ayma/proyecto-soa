@@ -19,7 +19,8 @@ class SeguridadGateway {
                 .sessionManagement(sesiones -> sesiones.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(reglas -> reglas
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/login").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/login", "/api/v1/auth/refresh").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/logout").authenticated()
                         .requestMatchers(HttpMethod.POST, "/api/v1/encuestas/satisfaccion").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/monitoreo").hasAuthority("SCOPE_admin")
                         .requestMatchers(HttpMethod.GET, "/api/v1/procesos/citas/{id}", "/api/v1/procesos/pacientes/{id}",
@@ -34,6 +35,10 @@ class SeguridadGateway {
                         .requestMatchers("/api/v1/caja/**").hasAuthority("SCOPE_caja")
                         .requestMatchers(HttpMethod.GET, "/api/v1/notificaciones/correos").hasAuthority("SCOPE_admin")
                         .requestMatchers(HttpMethod.GET, "/api/v1/notificaciones/farmacia").hasAuthority("SCOPE_farmacia")
+                        .requestMatchers(HttpMethod.DELETE, "/api/v1/pacientes/{id}").hasAuthority("SCOPE_admin")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/pacientes").hasAnyAuthority("SCOPE_admin", "SCOPE_recepcion")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/pacientes/{id}").hasAnyAuthority("SCOPE_admin", "SCOPE_recepcion", "SCOPE_medico")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/pacientes/buscar").hasAnyAuthority("SCOPE_admin", "SCOPE_recepcion", "SCOPE_medico")
                         .requestMatchers(HttpMethod.GET, "/api/v1/pacientes", "/api/v1/pacientes/**",
                                 "/api/v1/citas", "/api/v1/citas/**", "/api/v1/especialidades")
                                 .hasAnyAuthority("SCOPE_recepcion", "SCOPE_medico")

@@ -40,7 +40,7 @@ class ProcesosRegistro {
             var instancia = motor.getRuntimeService().startProcessInstanceByKey(MODELO, ficha);
             var tarea = motor.getTaskService().createTaskQuery().processInstanceId(instancia.getId())
                     .taskDefinitionKey("registro").singleResult();
-            motor.getTaskService().complete(tarea.getId(), Map.of("requiereCorreo", evento.requiereCorreo()));
+            motor.getTaskService().complete(tarea.getId(), Map.of("requiereCorreo", evento.requiereCorreo(), "pacienteId", evento.pacienteId()));
         } else {
             var instancia = motor.getRuntimeService().createProcessInstanceQuery().processInstanceBusinessKey(ficha)
                     .processDefinitionKey(MODELO).singleResult();

@@ -46,11 +46,13 @@ class Tokens {
         encoder = new NimbusJwtEncoder(new ImmutableJWKSet<>(new JWKSet(clave)));
     }
 
-    String emitir(String usuario, Rol rol) {
+    String emitir(String usuario, Rol rol, UUID sesion) {
         Instant ahora = Instant.now();
         var datos = JwtClaimsSet.builder()
                 .issuer(emisor)
+                .id(UUID.randomUUID().toString())
                 .subject(usuario)
+                .claim("sid", sesion.toString())
                 .audience(List.of(AUDIENCIA))
                 .issuedAt(ahora)
                 .expiresAt(ahora.plus(VIGENCIA))

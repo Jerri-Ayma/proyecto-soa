@@ -1,3 +1,4 @@
+import DerivacionesConsulta from './DerivacionesConsulta'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { CalendarDays, ClipboardList, FilePlus2, Stethoscope, UserRound, Video } from 'lucide-react'
 import { mensaje, nombreModalidad, type Cita, type Consulta, type Especialidad, type Paciente, type PortalApi } from './api'
@@ -153,6 +154,7 @@ function DetalleConsulta({ api, consulta, abrirAlCargar }: {
     {abierta && <>
       <RecetaConsulta api={api} consulta={consulta} />
       <ExamenesConsulta api={api} consulta={consulta} />
+      <DerivacionesConsulta api={api} consulta={consulta} />
     </>}
   </details>
 }

@@ -43,7 +43,9 @@ Todas las rutas de esta tabla se usan bajo `http://127.0.0.1:8090/api/v1`.
 
 | Método | Ruta | Entrada y resultado |
 | --- | --- | --- |
-| POST | `/auth/login` | Recibe `usuario` y `clave`. Devuelve `accessToken`, `tokenType`, `expiresIn` y `rol`. |
+| POST | `/auth/login` | Recibe `usuario` y `clave`. Devuelve `accessToken`, `refreshToken`, `tokenType`, `expiresIn` y `rol`. |
+| POST | `/auth/refresh` | Recibe `refreshToken`. Devuelve un nuevo par de tokens e invalida el token de renovación anterior. |
+| POST | `/auth/logout` | Requiere el JWT de acceso. Responde `204` y revoca la renovación de esa sesión. |
 | GET | `/usuarios` | Lista las cuentas con ID, usuario, rol y estado. |
 | POST | `/usuarios` | Recibe `usuario`, `clave` y `rol`. Crea una cuenta y devuelve `201`. |
 | GET | `/usuarios/{id}` | Consulta una cuenta por ID. |
@@ -59,6 +61,7 @@ Las operaciones protegidas requieren `Authorization: Bearer <accessToken>`. Si q
 
 - `AutenticacionController` recibe credenciales y expone las operaciones de usuarios.
 - `UsuariosService` verifica contraseñas, crea cuentas y conserva al menos un administrador activo.
+- `Sesiones` conserva el hash del token de renovación, lo rota y lo revoca al cerrar sesión o desactivar la cuenta.
 - `Tokens` emite JWT de acceso. La ruta pública de claves comparte la clave pública con los servicios.
 - `SeguridadPacientes`, `SeguridadCitas`, `SeguridadAutenticacion` y `SeguridadGateway` aplican los permisos de cada ruta.
 - La configuración YAML del gateway dirige cada petición al servicio que la atiende.

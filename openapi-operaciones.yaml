@@ -1,0 +1,1173 @@
+openapi: 3.1.0
+info:
+  title: Policlínico Solidaridad - Operaciones del portal
+  version: 1.0.0
+servers:
+- url: http://127.0.0.1:8090/api/v1
+security:
+- BearerAuth: []
+paths:
+  /auth/login:
+    post:
+      summary: Iniciar sesión
+      responses:
+        '200':
+          description: Operación completada.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Sesion'}
+          headers:
+            Cache-Control:
+              schema: {const: no-store}
+        '400': {description: Datos o parámetros inválidos.}
+        '401': {description: Credenciales o sesión inválidas.}
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - usuario
+              - clave
+              properties:
+                usuario: {type: string, maxLength: 40, pattern: '^[A-Za-z0-9][A-Za-z0-9._-]{2,39}$'}
+                clave: {type: string, maxLength: 128, minLength: 1}
+  /auth/refresh:
+    post:
+      summary: Renovar y rotar los tokens de la sesión
+      responses:
+        '200':
+          description: Operación completada.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Sesion'}
+          headers:
+            Cache-Control:
+              schema: {const: no-store}
+        '400': {description: Datos o parámetros inválidos.}
+        '401': {description: Credenciales o sesión inválidas.}
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - refreshToken
+              properties:
+                refreshToken: {type: string, pattern: '^[A-Za-z0-9_-]{43}$'}
+  /auth/logout:
+    post:
+      summary: Cerrar la sesión que emitió el token
+      responses:
+        '204':
+          description: Operación completada.
+          headers:
+            Cache-Control:
+              schema: {const: no-store}
+        '401': {description: Credenciales o sesión inválidas.}
+        '403': {description: El rol no tiene permiso para realizar esta operación.}
+      description: 'Roles permitidos: Cualquier rol autenticado.'
+  /usuarios:
+    get:
+      summary: Consultar las cuentas del personal
+      responses:
+        '200':
+          description: Operación completada.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/Usuario'}
+        '401': {description: Credenciales o sesión inválidas.}
+        '403': {description: El rol no tiene permiso para realizar esta operación.}
+      description: 'Roles permitidos: Administración.'
+    post:
+      summary: Crear una cuenta del personal
+      responses:
+        '201':
+          description: Operación completada.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Usuario'}
+          headers:
+            Location:
+              schema: {type: string}
+        '400': {description: Datos o parámetros inválidos.}
+        '401': {description: Credenciales o sesión inválidas.}
+        '403': {description: El rol no tiene permiso para realizar esta operación.}
+        '409': {description: Nombre de usuario duplicado.}
+      description: 'Roles permitidos: Administración.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - usuario
+              - clave
+              - rol
+              properties:
+                usuario: {type: string, maxLength: 40, pattern: '^[A-Za-z0-9][A-Za-z0-9._-]{2,39}$'}
+                clave: {type: string, maxLength: 128, minLength: 12}
+                rol: {type: string, enum: [ADMIN, RECEPCION, MEDICO, FARMACIA, CAJA, LABORATORIO]}
+  /usuarios/{id}:
+    get:
+      summary: Consultar una cuenta
+      responses:
+        '200':
+          description: Operación completada.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Usuario'}
+        '400': {description: Datos o parámetros inválidos.}
+        '401': {description: Credenciales o sesión inválidas.}
+        '403': {description: El rol no tiene permiso para realizar esta operación.}
+        '404': {description: Recurso inexistente.}
+      description: 'Roles permitidos: Administración.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+  /usuarios/{id}/estado:
+    patch:
+      summary: Activar o desactivar una cuenta
+      responses:
+        '200':
+          description: Operación completada.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Usuario'}
+        '400': {description: Datos o parámetros inválidos.}
+        '401': {description: Credenciales o sesión inválidas.}
+        '403': {description: El rol no tiene permiso para realizar esta operación.}
+        '404': {description: Recurso inexistente.}
+        '409': {description: La operación es incompatible con el estado actual.}
+      description: 'Roles permitidos: Administración.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - activo
+              properties:
+                activo: {type: boolean}
+  /especialidades:
+    get:
+      summary: Listar especialidades
+      responses:
+        '200':
+          description: Operación completada.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required:
+                  - id
+                  - nombre
+                  properties:
+                    id: {$ref: '#/components/schemas/Id'}
+                    nombre: {type: string}
+        '401': {description: Credenciales o sesión inválidas.}
+        '403': {description: El rol no tiene permiso para realizar esta operación.}
+      description: 'Roles permitidos: Recepción, Médico.'
+  /citas/disponibilidad:
+    get:
+      summary: Consultar los turnos disponibles
+      responses:
+        '200':
+          description: Operación completada.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {type: string, pattern: '^\d{2}:\d{2}(:\d{2}(\.\d{1,9})?)?$'}
+        '400': {description: Datos o parámetros inválidos.}
+        '401': {description: Credenciales o sesión inválidas.}
+        '403': {description: El rol no tiene permiso para realizar esta operación.}
+        '404': {description: Recurso inexistente.}
+      description: 'Roles permitidos: Recepción, Médico.'
+      parameters:
+      - name: especialidadId
+        in: query
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      - name: fecha
+        in: query
+        required: true
+        schema: {type: string, format: date}
+  /citas:
+    post:
+      summary: Reservar un turno
+      responses:
+        '201':
+          description: Operación completada.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Cita'}
+          headers:
+            Location:
+              schema: {type: string}
+        '400': {description: Datos o parámetros inválidos.}
+        '401': {description: Credenciales o sesión inválidas.}
+        '403': {description: El rol no tiene permiso para realizar esta operación.}
+        '404': {description: Recurso inexistente.}
+        '409': {description: La operación es incompatible con el estado actual.}
+      description: 'Roles permitidos: Recepción.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - pacienteId
+              - turno
+              properties:
+                pacienteId: {$ref: '#/components/schemas/Id'}
+                turno: {$ref: '#/components/schemas/Turno'}
+  /citas/{id}:
+    get:
+      summary: Consultar una cita
+      responses:
+        '200':
+          description: Operación completada.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Cita'}
+        '400': {description: Datos o parámetros inválidos.}
+        '401': {description: Credenciales o sesión inválidas.}
+        '403': {description: El rol no tiene permiso para realizar esta operación.}
+        '404': {description: Recurso inexistente.}
+      description: 'Roles permitidos: Recepción, Médico.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+    put:
+      summary: Reprogramar una cita
+      responses:
+        '200':
+          description: Operación completada.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Cita'}
+        '400': {description: Datos o parámetros inválidos.}
+        '401': {description: Credenciales o sesión inválidas.}
+        '403': {description: El rol no tiene permiso para realizar esta operación.}
+        '404': {description: Recurso inexistente.}
+        '409': {description: La operación es incompatible con el estado actual.}
+      description: 'Roles permitidos: Recepción.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Turno'}
+    delete:
+      summary: Cancelar una cita
+      responses:
+        '204':
+          description: Operación completada.
+        '400': {description: Datos o parámetros inválidos.}
+        '401': {description: Credenciales o sesión inválidas.}
+        '403': {description: El rol no tiene permiso para realizar esta operación.}
+        '404': {description: Recurso inexistente.}
+        '409': {description: La operación es incompatible con el estado actual.}
+      description: 'Roles permitidos: Recepción.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+  /citas/paciente/{pacienteId}:
+    get:
+      summary: Listar las citas de un paciente
+      responses:
+        '200':
+          description: Operación completada.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/Cita'}
+        '400': {description: Datos o parámetros inválidos.}
+        '401': {description: Credenciales o sesión inválidas.}
+        '403': {description: El rol no tiene permiso para realizar esta operación.}
+      description: 'Roles permitidos: Recepción, Médico.'
+      parameters:
+      - name: pacienteId
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+  /historias/paciente/{pacienteId}/consultas:
+    post:
+      summary: Guardar consulta y marcar atendida la cita pagada
+      responses:
+        '201':
+          description: Operación completada.
+          content:
+            application/json:
+              schema: {$ref: ./openapi-clinica.yaml#/components/schemas/Consulta}
+          headers:
+            Cache-Control:
+              schema: {const: no-store}
+            Location:
+              schema: {type: string}
+        '400': {description: Datos o parámetros inválidos.}
+        '401': {description: Credenciales o sesión inválidas.}
+        '403': {description: El rol no tiene permiso para realizar esta operación.}
+        '404': {description: Recurso inexistente.}
+        '409': {description: La operación es incompatible con el estado actual.}
+      description: 'Roles permitidos: Médico.'
+      parameters:
+      - name: pacienteId
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - citaId
+              - especialidadId
+              - inicioCita
+              - motivo
+              - diagnostico
+              properties:
+                citaId: {$ref: '#/components/schemas/Id'}
+                especialidadId: {$ref: '#/components/schemas/Id'}
+                inicioCita: {type: string, pattern: '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,9})?)?$'}
+                motivo: {type: string, maxLength: 200, minLength: 1}
+                diagnostico: {type: string, maxLength: 1000, minLength: 1}
+                sintomas: {type: [string, 'null'], maxLength: 2000}
+                observaciones: {type: [string, 'null'], maxLength: 2000}
+  /historias/paciente/{pacienteId}/consultas/{consultaId}/receta:
+    post:
+      summary: Emitir la receta digital de la consulta
+      responses:
+        '201':
+          description: Operación completada.
+          content:
+            application/json:
+              schema: {$ref: ./openapi-clinica.yaml#/components/schemas/Receta}
+          headers:
+            Cache-Control:
+              schema: {const: no-store}
+            Location:
+              schema: {type: string}
+        '400': {description: Datos o parámetros inválidos.}
+        '401': {description: Credenciales o sesión inválidas.}
+        '403': {description: El rol no tiene permiso para realizar esta operación.}
+        '404': {description: Recurso inexistente.}
+        '409': {description: La operación es incompatible con el estado actual.}
+      description: 'Roles permitidos: Médico.'
+      parameters:
+      - name: pacienteId
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      - name: consultaId
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - medicamentos
+              properties:
+                medicamentos:
+                  type: array
+                  items: {$ref: '#/components/schemas/Medicamento'}
+                  minItems: 1
+                  maxItems: 20
+  /historias/paciente/{pacienteId}/consultas/{consultaId}/examenes:
+    post:
+      summary: Solicitar un examen
+      responses:
+        '201':
+          description: Operación completada.
+          content:
+            application/json:
+              schema: {$ref: ./openapi-clinica.yaml#/components/schemas/Examen}
+          headers:
+            Cache-Control:
+              schema: {const: no-store}
+        '400': {description: Datos o parámetros inválidos.}
+        '401': {description: Credenciales o sesión inválidas.}
+        '403': {description: El rol no tiene permiso para realizar esta operación.}
+        '404': {description: Recurso inexistente.}
+      description: 'Roles permitidos: Médico.'
+      parameters:
+      - name: pacienteId
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      - name: consultaId
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - nombre
+              properties:
+                nombre: {type: string, maxLength: 150, minLength: 1}
+  /historias/paciente/{pacienteId}/consultas/{consultaId}/derivaciones:
+    parameters:
+    - { name: pacienteId, in: path, required: true, schema: { $ref: '#/components/schemas/Id' } }
+    - { name: consultaId, in: path, required: true, schema: { $ref: '#/components/schemas/Id' } }
+    get:
+      summary: Consultar derivaciones auditadas de una consulta
+      description: Requiere el rol Médico.
+      responses:
+        '200':
+          description: Derivaciones de la consulta.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Derivacion' } }
+        '401': { description: Sesión ausente o inválida. }
+        '403': { description: Se requiere el rol Médico. }
+        '404': { description: La consulta no existe para el paciente indicado. }
+    post:
+      summary: Registrar una derivación a otra especialidad
+      description: Requiere el rol Médico. El registro queda en la consulta y no reserva un turno.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [especialidadId, motivo]
+              properties:
+                especialidadId: { $ref: '#/components/schemas/Id' }
+                motivo: { type: string, minLength: 1, maxLength: 500, pattern: '\S' }
+      responses:
+        '201':
+          description: Derivación registrada.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Derivacion' }
+        '400': { description: Datos o parámetros inválidos. }
+        '401': { description: Sesión ausente o inválida. }
+        '403': { description: Se requiere el rol Médico. }
+        '404': { description: Consulta o especialidad inexistente. }
+  /laboratorio/examenes:
+    get:
+      summary: Listar los exámenes pendientes
+      responses:
+        '200':
+          description: Operación completada.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required:
+                  - id
+                  - nombre
+                  - solicitadoEn
+                  - paciente
+                  - dni
+                  properties:
+                    id: {$ref: '#/components/schemas/Id'}
+                    nombre: {type: string}
+                    solicitadoEn: {type: string, format: date-time}
+                    paciente: {type: string}
+                    dni: {type: string}
+          headers:
+            Cache-Control:
+              schema: {const: no-store}
+        '401': {description: Credenciales o sesión inválidas.}
+        '403': {description: El rol no tiene permiso para realizar esta operación.}
+      description: 'Roles permitidos: Laboratorio.'
+  /laboratorio/examenes/{id}/resultado:
+    post:
+      summary: Registrar un resultado de demostración
+      responses:
+        '200':
+          description: Operación completada.
+          content:
+            application/json:
+              schema: {$ref: ./openapi-clinica.yaml#/components/schemas/Examen}
+          headers:
+            Cache-Control:
+              schema: {const: no-store}
+        '400': {description: Datos o parámetros inválidos.}
+        '401': {description: Credenciales o sesión inválidas.}
+        '403': {description: El rol no tiene permiso para realizar esta operación.}
+        '404': {description: Recurso inexistente.}
+        '409': {description: La operación es incompatible con el estado actual.}
+      description: 'Roles permitidos: Laboratorio.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - resultado
+              properties:
+                resultado: {type: string, maxLength: 4000, minLength: 1}
+  /farmacia/inventario:
+    get:
+      summary: Consultar inventario
+      responses:
+        '200':
+          description: Operación completada.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/Producto'}
+        '401': {description: Credenciales o sesión inválidas.}
+        '403': {description: El rol no tiene permiso para realizar esta operación.}
+      description: 'Roles permitidos: Farmacia.'
+    post:
+      summary: Crear un producto
+      responses:
+        '201':
+          description: Operación completada.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Producto'}
+        '400': {description: Datos o parámetros inválidos.}
+        '401': {description: Credenciales o sesión inválidas.}
+        '403': {description: El rol no tiene permiso para realizar esta operación.}
+        '409': {description: Producto duplicado.}
+      description: 'Roles permitidos: Farmacia.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - nombre
+              - stockInicial
+              properties:
+                nombre: {type: string, maxLength: 160, minLength: 1}
+                stockInicial: {type: integer, minimum: 0, maximum: 1000000}
+  /farmacia/inventario/{id}/entradas:
+    post:
+      summary: Registrar una entrada de inventario
+      responses:
+        '200':
+          description: Operación completada.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Producto'}
+        '400': {description: Datos o parámetros inválidos.}
+        '401': {description: Credenciales o sesión inválidas.}
+        '403': {description: El rol no tiene permiso para realizar esta operación.}
+        '404': {description: Recurso inexistente.}
+        '409': {description: La operación es incompatible con el estado actual.}
+      description: 'Roles permitidos: Farmacia.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - cantidad
+              properties:
+                cantidad: {type: integer, minimum: 1, maximum: 1000000}
+  /farmacia/recetas/{id}:
+    get:
+      summary: Consultar receta y stock
+      responses:
+        '200':
+          description: Operación completada.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RecetaFarmacia'}
+          headers:
+            Cache-Control:
+              schema: {const: no-store}
+        '400': {description: Datos o parámetros inválidos.}
+        '401': {description: Credenciales o sesión inválidas.}
+        '403': {description: El rol no tiene permiso para realizar esta operación.}
+        '404': {description: Recurso inexistente.}
+      description: 'Roles permitidos: Farmacia.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+  /farmacia/dispensaciones:
+    get:
+      summary: Consultar dispensaciones recientes
+      responses:
+        '200':
+          description: Operación completada.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/Entrega'}
+        '401': {description: Credenciales o sesión inválidas.}
+        '403': {description: El rol no tiene permiso para realizar esta operación.}
+      description: 'Roles permitidos: Farmacia.'
+  /farmacia/recetas/{id}/dispensacion:
+    post:
+      summary: Registrar una dispensación
+      responses:
+        '201':
+          description: Operación completada.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Entrega'}
+          headers:
+            Location:
+              schema: {type: string}
+            Cache-Control:
+              schema: {const: no-store}
+        '400': {description: Datos o parámetros inválidos.}
+        '401': {description: Credenciales o sesión inválidas.}
+        '403': {description: El rol no tiene permiso para realizar esta operación.}
+        '404': {description: Recurso inexistente.}
+        '409': {description: La operación es incompatible con el estado actual.}
+      description: 'Roles permitidos: Farmacia.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - medicamentos
+              properties:
+                medicamentos:
+                  type: array
+                  items:
+                    type: object
+                    required:
+                    - posicion
+                    - cantidad
+                    properties:
+                      posicion: {type: integer, minimum: 1, maximum: 20}
+                      cantidad: {type: integer, minimum: 1, maximum: 9999}
+                  minItems: 1
+                  maxItems: 20
+  /caja/citas/{id}:
+    get:
+      summary: Consultar el importe y estado de pago
+      responses:
+        '200':
+          description: Operación completada.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - cita
+                - comprobante
+                properties:
+                  cita:
+                    type: object
+                    required:
+                    - id
+                    - paciente
+                    - dni
+                    - especialidadId
+                    - especialidad
+                    - inicio
+                    - estado
+                    - tarifa
+                    properties:
+                      id: {$ref: '#/components/schemas/Id'}
+                      paciente: {type: string}
+                      dni: {type: string}
+                      especialidadId: {$ref: '#/components/schemas/Id'}
+                      especialidad: {type: string}
+                      inicio: {type: string, pattern: '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,9})?)?$'}
+                      estado: {enum: [PROGRAMADA, ATENDIDA, CANCELADA, NO_ASISTIO]}
+                      tarifa: {type: [number, 'null']}
+                  comprobante:
+                    oneOf:
+                    - {$ref: '#/components/schemas/Comprobante'}
+                    - {type: 'null'}
+          headers:
+            Cache-Control:
+              schema: {const: no-store}
+        '400': {description: Datos o parámetros inválidos.}
+        '401': {description: Credenciales o sesión inválidas.}
+        '403': {description: El rol no tiene permiso para realizar esta operación.}
+        '404': {description: Recurso inexistente.}
+      description: 'Roles permitidos: Caja.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+  /caja/citas/{id}/pagos:
+    post:
+      summary: Registrar pago y emitir comprobante de prueba
+      responses:
+        '201':
+          description: Operación completada.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Comprobante'}
+          headers:
+            Location:
+              schema: {type: string}
+            Cache-Control:
+              schema: {const: no-store}
+        '400': {description: Datos o parámetros inválidos.}
+        '401': {description: Credenciales o sesión inválidas.}
+        '403': {description: El rol no tiene permiso para realizar esta operación.}
+        '404': {description: Recurso inexistente.}
+        '409': {description: La operación es incompatible con el estado actual.}
+      description: 'Roles permitidos: Caja.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - metodo
+              - tipo
+              - especialidadId
+              - inicioCita
+              - importeEsperado
+              properties:
+                especialidadId: { $ref: '#/components/schemas/Id' }
+                inicioCita: { type: string, description: Fecha y hora local del turno. }
+                importeEsperado: { type: number, exclusiveMinimum: 0, multipleOf: 0.01 }
+                metodo: {enum: [EFECTIVO, TARJETA, TRANSFERENCIA]}
+                tipo: {enum: [BOLETA, FACTURA]}
+  /caja/comprobantes:
+    get:
+      summary: Listar comprobantes recientes
+      responses:
+        '200':
+          description: Operación completada.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/Comprobante'}
+          headers:
+            Cache-Control:
+              schema: {const: no-store}
+        '401': {description: Credenciales o sesión inválidas.}
+        '403': {description: El rol no tiene permiso para realizar esta operación.}
+      description: 'Roles permitidos: Caja.'
+  /caja/comprobantes/{id}:
+    get:
+      summary: Reabrir un comprobante
+      responses:
+        '200':
+          description: Operación completada.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Comprobante'}
+          headers:
+            Cache-Control:
+              schema: {const: no-store}
+        '400': {description: Datos o parámetros inválidos.}
+        '401': {description: Credenciales o sesión inválidas.}
+        '403': {description: El rol no tiene permiso para realizar esta operación.}
+        '404': {description: Recurso inexistente.}
+      description: 'Roles permitidos: Caja.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+  /caja/comprobantes/{id}/pdf:
+    get:
+      summary: Descargar comprobante de prueba en PDF
+      responses:
+        '200':
+          description: Operación completada.
+          content:
+            application/pdf:
+              schema: {type: string, format: binary}
+          headers:
+            Cache-Control:
+              schema: {const: no-store}
+            Content-Disposition:
+              schema: {type: string}
+        '400': {description: Datos o parámetros inválidos.}
+        '401': {description: Credenciales o sesión inválidas.}
+        '403': {description: El rol no tiene permiso para realizar esta operación.}
+        '404': {description: Recurso inexistente.}
+      description: 'Roles permitidos: Caja.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+  /notificaciones/correos:
+    get:
+      summary: Consultar el buzón de prueba
+      responses:
+        '200':
+          description: Operación completada.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/Mensaje'}
+        '401': {description: Credenciales o sesión inválidas.}
+        '403': {description: El rol no tiene permiso para realizar esta operación.}
+      description: 'Roles permitidos: Administración.'
+  /notificaciones/farmacia:
+    get:
+      summary: Consultar avisos de recetas
+      responses:
+        '200':
+          description: Operación completada.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/Mensaje'}
+        '401': {description: Credenciales o sesión inválidas.}
+        '403': {description: El rol no tiene permiso para realizar esta operación.}
+      description: 'Roles permitidos: Farmacia.'
+  /monitoreo:
+    get:
+      summary: Consultar disponibilidad, tráfico y rechazos recientes
+      responses:
+        '200':
+          description: Operación completada.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - fecha
+                - ventanaSegundos
+                - trafico
+                - servicios
+                - alerta
+                - rechazos
+                properties:
+                  fecha: {type: string, format: date-time}
+                  ventanaSegundos: {type: integer, minimum: 0}
+                  trafico: {$ref: '#/components/schemas/Trafico'}
+                  servicios:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                      - nombre
+                      - sonda
+                      - trafico
+                      properties:
+                        nombre: {type: string}
+                        sonda:
+                          type: object
+                          required:
+                          - estado
+                          - codigoHttp
+                          - latenciaMs
+                          - comprobadaEn
+                          properties:
+                            estado: {enum: [DISPONIBLE, DEGRADADO, SIN_RESPUESTA, PENDIENTE]}
+                            codigoHttp: {type: [integer, 'null']}
+                            latenciaMs: {type: [number, 'null'], minimum: 0}
+                            comprobadaEn: {type: [string, 'null'], format: date-time}
+                        trafico: {$ref: '#/components/schemas/Trafico'}
+                  alerta:
+                    type: object
+                    required:
+                    - activa
+                    - rechazos
+                    - umbral
+                    - ventanaSegundos
+                    properties:
+                      activa: {type: boolean}
+                      rechazos: {type: integer, minimum: 0}
+                      umbral: {type: integer, minimum: 0}
+                      ventanaSegundos: {type: integer, minimum: 0}
+                  rechazos:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                      - fecha
+                      - servicio
+                      - codigoHttp
+                      properties:
+                        fecha: {type: string, format: date-time}
+                        servicio: {type: string}
+                        codigoHttp: {type: integer, minimum: 100}
+          headers:
+            Cache-Control:
+              schema: {const: no-store}
+        '401': {description: Credenciales o sesión inválidas.}
+        '403': {description: El rol no tiene permiso para realizar esta operación.}
+      description: 'Roles permitidos: Administración.'
+components:
+  securitySchemes:
+    BearerAuth: {type: http, scheme: bearer, bearerFormat: JWT}
+  schemas:
+    Id: {type: integer, format: int64, minimum: 1}
+    Usuario:
+      type: object
+      required:
+      - id
+      - usuario
+      - rol
+      - activo
+      properties:
+        id: {$ref: '#/components/schemas/Id'}
+        usuario: {type: string, maxLength: 40}
+        rol: {type: string, enum: [ADMIN, RECEPCION, MEDICO, FARMACIA, CAJA, LABORATORIO]}
+        activo: {type: boolean}
+    Sesion:
+      type: object
+      required:
+      - accessToken
+      - refreshToken
+      - tokenType
+      - expiresIn
+      - rol
+      properties:
+        accessToken: {type: string}
+        refreshToken: {type: string, pattern: '^[A-Za-z0-9_-]{43}$'}
+        tokenType: {const: Bearer}
+        expiresIn: {type: integer, minimum: 1}
+        rol: {type: string, enum: [ADMIN, RECEPCION, MEDICO, FARMACIA, CAJA, LABORATORIO]}
+    Turno:
+      type: object
+      required:
+      - especialidadId
+      - fecha
+      - hora
+      properties:
+        especialidadId: {$ref: '#/components/schemas/Id'}
+        fecha: {type: string, format: date}
+        hora: {type: string, pattern: '^\d{2}:\d{2}(:\d{2}(\.\d{1,9})?)?$'}
+        modalidad: {type: [string, 'null'], enum: [PRESENCIAL, TELECONSULTA, null]}
+    Cita:
+      type: object
+      required:
+      - id
+      - pacienteId
+      - especialidadId
+      - inicio
+      - codigoReserva
+      - modalidad
+      - estado
+      - pagoRegistrado
+      - satisfaccionRegistrada
+      properties:
+        id: {$ref: '#/components/schemas/Id'}
+        pacienteId: {$ref: '#/components/schemas/Id'}
+        especialidadId: {$ref: '#/components/schemas/Id'}
+        inicio: {type: string, pattern: '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,9})?)?$'}
+        codigoReserva: {type: string}
+        modalidad: {enum: [PRESENCIAL, TELECONSULTA]}
+        estado: {enum: [PROGRAMADA, ATENDIDA, CANCELADA, NO_ASISTIO]}
+        pagoRegistrado: {type: boolean}
+        satisfaccionRegistrada: {type: boolean}
+    Derivacion:
+      type: object
+      required: [id, especialidadId, especialidad, motivo, medico, registradaEn]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        especialidadId: { $ref: '#/components/schemas/Id' }
+        especialidad: { type: string }
+        motivo: { type: string }
+        medico: { type: string }
+        registradaEn: { type: string, format: date-time }
+    Medicamento:
+      type: object
+      required:
+      - nombre
+      - dosis
+      - frecuencia
+      - duracion
+      properties:
+        nombre: {type: string, maxLength: 160, minLength: 1}
+        dosis: {type: string, maxLength: 120, minLength: 1}
+        frecuencia: {type: string, maxLength: 120, minLength: 1}
+        duracion: {type: string, maxLength: 120, minLength: 1}
+    Producto:
+      type: object
+      required:
+      - id
+      - nombre
+      - stock
+      properties:
+        id: {$ref: '#/components/schemas/Id'}
+        nombre: {type: string}
+        stock: {type: integer, minimum: 0}
+    Entrega:
+      type: object
+      required:
+      - id
+      - recetaId
+      - usuario
+      - entregadaEn
+      properties:
+        id: {$ref: '#/components/schemas/Id'}
+        recetaId: {$ref: '#/components/schemas/Id'}
+        usuario: {type: string}
+        entregadaEn: {type: string, format: date-time}
+    RecetaFarmacia:
+      type: object
+      required:
+      - id
+      - paciente
+      - dni
+      - medico
+      - emitidaEn
+      - entrega
+      - medicamentos
+      properties:
+        id: {$ref: '#/components/schemas/Id'}
+        paciente: {type: string}
+        dni: {type: string}
+        medico: {type: string}
+        emitidaEn: {type: string, format: date-time}
+        entrega:
+          oneOf:
+          - {$ref: '#/components/schemas/Entrega'}
+          - {type: 'null'}
+        medicamentos:
+          type: array
+          items:
+            allOf:
+            - {$ref: '#/components/schemas/Medicamento'}
+            - type: object
+              required:
+              - posicion
+              - productoId
+              - stock
+              - entregadas
+              properties:
+                posicion: {type: integer, minimum: 1}
+                productoId: {type: [integer, 'null']}
+                stock: {type: [integer, 'null']}
+                entregadas: {type: [integer, 'null']}
+    Comprobante:
+      type: object
+      required:
+      - id
+      - citaId
+      - codigo
+      - paciente
+      - dni
+      - especialidad
+      - inicioCita
+      - importe
+      - moneda
+      - metodo
+      - tipo
+      - usuario
+      - registradoEn
+      - estado
+      - anulable
+      - anuladoEn
+      - anuladoPor
+      - motivoAnulacion
+      properties:
+        id: {$ref: '#/components/schemas/Id'}
+        citaId: {$ref: '#/components/schemas/Id'}
+        codigo: {type: string}
+        paciente: {type: string}
+        dni: {type: string}
+        especialidad: {type: string}
+        inicioCita: {type: string, pattern: '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,9})?)?$'}
+        importe: {type: number, minimum: 0}
+        moneda: {const: PEN}
+        metodo: {enum: [EFECTIVO, TARJETA, TRANSFERENCIA]}
+        tipo: {enum: [BOLETA, FACTURA]}
+        usuario: {type: string}
+        registradoEn: {type: string, format: date-time}
+        estado: {enum: [VIGENTE, ANULADO]}
+        anulable: {type: boolean}
+        anuladoEn: {type: [string, 'null'], format: date-time}
+        anuladoPor: {type: [string, 'null']}
+        motivoAnulacion: {type: [string, 'null']}
+    Mensaje:
+      type: object
+      required:
+      - id
+      - referenciaId
+      - destinatario
+      - asunto
+      - contenido
+      - publicadoEn
+      - tokenEncuesta
+      properties:
+        id: {$ref: '#/components/schemas/Id'}
+        referenciaId: {$ref: '#/components/schemas/Id'}
+        destinatario: {type: string}
+        asunto: {type: string}
+        contenido: {type: string}
+        publicadoEn: {type: string, format: date-time}
+        tokenEncuesta: {type: [string, 'null'], format: uuid}
+    Trafico:
+      type: object
+      required:
+      - solicitudes
+      - erroresCliente
+      - erroresServidor
+      - mediaMs
+      - maxMs
+      properties:
+        solicitudes: {type: integer, minimum: 0}
+        erroresCliente: {type: integer, minimum: 0}
+        erroresServidor: {type: integer, minimum: 0}
+        mediaMs: {type: [number, 'null'], minimum: 0}
+        maxMs: {type: [number, 'null'], minimum: 0}

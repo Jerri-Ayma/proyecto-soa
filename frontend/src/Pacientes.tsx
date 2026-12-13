@@ -1,23 +1,26 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { ArrowRight, CalendarPlus, ContactRound, IdCard, Mail, MapPin, Pencil, Phone, Search, UserMinus, UserPlus, UserRound } from 'lucide-react'
-import { ApiError, mensaje, type BajaPaciente, type DatosPaciente, type Paciente, type PortalApi } from './api'
+import { ApiError, mensaje, type BajaPaciente, type DatosPaciente, type Paciente, type PaginaPacientes, type PortalApi } from './api'
 import { Aviso, Modal } from './ui'
 import { Encabezado } from './Encabezado'
 
 const dniValido = /^[0-9]{8}$/
 
-export function Pacientes({ api, paciente, seleccionar, irCitas }: {
+export function Pacientes({ api, paciente, seleccionar, irCitas, administrar = false }: {
   api: PortalApi; paciente: Paciente | null; seleccionar: (paciente: Paciente | null) => void
-  irCitas: (reservar: boolean) => void
+  irCitas: (reservar: boolean) => void; administrar?: boolean
 }) {
   const [accion, setAccion] = useState<'editar' | 'baja' | null>(null)
   const [aviso, setAviso] = useState('')
+  const [revision, setRevision] = useState(0)
 
   return <>
-    <Encabezado titulo="Pacientes" descripcion="Busca por DNI para consultar, actualizar o registrar una ficha." />
+    <Encabezado titulo="Pacientes" descripcion={administrar
+      ? 'Consulta el padrón y tramita la baja de fichas.'
+      : 'Busca por DNI para consultar, actualizar o registrar una ficha.'} />
     {aviso && <div className="mb-5"><Aviso exito>{aviso}</Aviso></div>}
     <div className="pacientes-grid">
-      <BuscarPaciente api={api} paciente={paciente} seleccionar={dato => { setAviso(''); seleccionar(dato) }} />
+      <BuscarPaciente api={api} paciente={paciente} permitirRegistro={!administrar} seleccionar={dato => { setAviso(''); seleccionar(dato) }} />
       <section className="tarjeta ficha" aria-labelledby="titulo-ficha">
         <div className="tarjeta-cabecera"><ContactRound size={20} aria-hidden /><h2 id="titulo-ficha">Ficha del paciente</h2></div>
         {paciente ? <div className="ficha-contenido">
@@ -37,16 +40,18 @@ export function Pacientes({ api, paciente, seleccionar, irCitas }: {
             <div><dt><MapPin size={16} aria-hidden />Dirección</dt><dd>{paciente.direccion || '—'}</dd></div>
           </dl>
           <div className="ficha-acciones">
-            {paciente.activo && <button type="button" className="boton boton-primario" onClick={() => irCitas(true)}>
+            {!administrar && paciente.activo && <button type="button" className="boton boton-primario" onClick={() => irCitas(true)}>
               <CalendarPlus size={17} aria-hidden />Reservar cita
             </button>}
-            <button type="button" className="boton boton-secundario" onClick={() => irCitas(false)}>
-              Ver citas <ArrowRight size={17} aria-hidden />
-            </button>
-            <button type="button" className="boton boton-secundario" onClick={() => setAccion('editar')}>
-              <Pencil size={16} aria-hidden />Editar ficha
-            </button>
-            {paciente.activo && <button type="button" className="boton boton-enlace peligro-texto" onClick={() => setAccion('baja')}>
+            {!administrar && <>
+              <button type="button" className="boton boton-secundario" onClick={() => irCitas(false)}>
+                Ver citas <ArrowRight size={17} aria-hidden />
+              </button>
+              <button type="button" className="boton boton-secundario" onClick={() => setAccion('editar')}>
+                <Pencil size={16} aria-hidden />Editar ficha
+              </button>
+            </>}
+            {(administrar || paciente.activo) && <button type="button" className="boton boton-enlace peligro-texto" onClick={() => setAccion('baja')}>
               <UserMinus size={16} aria-hidden />Dar de baja
             </button>}
           </div>
@@ -63,9 +68,11 @@ export function Pacientes({ api, paciente, seleccionar, irCitas }: {
         setAccion(null)
         setAviso('Ficha actualizada.')
       }} />}
-    {paciente && accion === 'baja' && <ConfirmarBaja api={api} paciente={paciente} cerrar={() => setAccion(null)}
+    {administrar && <PadronPacientes api={api} revision={revision} seleccionar={seleccionar} />}
+    {paciente && accion === 'baja' && <ConfirmarBaja api={api} paciente={paciente} eliminar={administrar} cerrar={() => setAccion(null)}
       resuelta={baja => {
         seleccionar(baja.paciente)
+        setRevision(actual => actual + 1)
         setAccion(null)
         setAviso(baja.accion === 'ELIMINADO' ? 'Ficha eliminada.' : 'Ficha desactivada. Las citas y la historia clínica se conservan.')
       }} />}
@@ -170,8 +177,49 @@ function EditorPaciente({ api, dni = '', paciente, cerrar, guardado }: {
   </Modal>
 }
 
-function ConfirmarBaja({ api, paciente, cerrar, resuelta }: {
-  api: PortalApi; paciente: Paciente; cerrar: () => void; resuelta: (baja: BajaPaciente) => void
+function PadronPacientes({ api, revision, seleccionar }: {
+  api: PortalApi; revision: number; seleccionar: (paciente: Paciente) => void
+}) {
+  const [pagina, setPagina] = useState(0)
+  const [datos, setDatos] = useState<PaginaPacientes | null>(null)
+  const [error, setError] = useState('')
+  useEffect(() => {
+    const controller = new AbortController()
+    api.listarPacientes(pagina, controller.signal).then(padron => {
+      if (controller.signal.aborted) return
+      if (!padron.resultados.length && pagina > 0) { setPagina(pagina - 1); return }
+      setError('')
+      setDatos(padron)
+    }).catch(error => {
+      if (!controller.signal.aborted) { setDatos(null); setError(mensaje(error)) }
+    })
+    return () => controller.abort()
+  }, [api, pagina, revision])
+
+  return <section className="tarjeta mt-5" aria-labelledby="titulo-padron">
+    <div className="tarjeta-cabecera"><ContactRound size={20} aria-hidden /><h2 id="titulo-padron">Padrón de pacientes</h2></div>
+    {error ? <div className="p-5"><Aviso>{error}</Aviso></div> : !datos || datos.pagina !== pagina
+      ? <p className="p-5" role="status">Cargando pacientes…</p>
+      : <div className="p-5">
+        <ul className="divide-y divide-linea">
+          {datos.resultados.map(paciente => <li key={paciente.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+            <div><strong>{paciente.nombres} {paciente.apellidos}</strong><span className="ml-2 text-sm text-muted">DNI {paciente.dni}</span></div>
+            <button type="button" className="boton boton-secundario" onClick={() => seleccionar(paciente)}>Abrir ficha</button>
+          </li>)}
+        </ul>
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+          <span className="text-sm text-muted">Página {pagina + 1} · {datos.total} fichas</span>
+          <div className="flex gap-2">
+            <button type="button" className="boton boton-secundario" disabled={pagina === 0} onClick={() => setPagina(pagina - 1)}>Anterior</button>
+            <button type="button" className="boton boton-secundario" disabled={!datos.haySiguiente} onClick={() => setPagina(pagina + 1)}>Siguiente</button>
+          </div>
+        </div>
+      </div>}
+  </section>
+}
+
+function ConfirmarBaja({ api, paciente, eliminar, cerrar, resuelta }: {
+  api: PortalApi; paciente: Paciente; eliminar: boolean; cerrar: () => void; resuelta: (baja: BajaPaciente) => void
 }) {
   const [ocupado, setOcupado] = useState(false)
   const [error, setError] = useState('')
@@ -180,7 +228,7 @@ function ConfirmarBaja({ api, paciente, cerrar, resuelta }: {
     if (ocupado) return
     setOcupado(true)
     setError('')
-    try { resuelta(await api.darDeBajaPaciente(paciente.id)) }
+    try { resuelta(await api.darDeBajaPaciente(paciente.id, eliminar)) }
     catch (err) { setError(mensaje(err)) }
     finally { setOcupado(false) }
   }
@@ -188,7 +236,7 @@ function ConfirmarBaja({ api, paciente, cerrar, resuelta }: {
   return <Modal titulo="Dar de baja la ficha" cerrar={cerrar} ocupado={ocupado}>
     <div className="modal-cuerpo">
       <p><strong>{paciente.nombres} {paciente.apellidos}</strong> · DNI {paciente.dni}</p>
-      <p className="text-sm text-muted">Si tiene citas o historia clínica, la ficha quedará inactiva. Una ficha sin esos vínculos se eliminará.</p>
+      <p className="text-sm text-muted">{eliminar ? 'Una ficha sin citas ni historia clínica se eliminará. Si tiene esos vínculos, quedará inactiva.' : 'La ficha quedará inactiva y se conservarán sus datos, citas y consultas.'}</p>
       {error && <Aviso>{error}</Aviso>}
       <div className="modal-acciones">
         <button type="button" className="boton boton-secundario" disabled={ocupado} onClick={cerrar}>Volver</button>

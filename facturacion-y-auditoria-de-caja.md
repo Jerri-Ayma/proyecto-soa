@@ -14,6 +14,8 @@ La anulación es una operación de demostración dentro de PostgreSQL y del port
 4. Regresa a Caja. Pulsa **Anular comprobante**, escribe un motivo ficticio y confirma. Verifica que el comprobante original figure como **Anulado** y que la cita quede **Pendiente de pago**. En Administración, el comprobante debe mostrar **Comprobante anulado** y la cita, **Pendiente en Caja**.
 5. Registra un nuevo cobro y verifica que el código sea distinto. Si quieres probar el cierre, guarda la consulta como **Médico** y revisa que el segundo comprobante figure **Vigente** con el proceso cerrado.
 
+En Caja, usa **Ver comprobante → Descargar PDF**. El archivo muestra el código, el estado y, si corresponde, los datos de anulación. El comprobante es de demostración.
+
 ## Verificación en pgAdmin
 
 Abre **Query Tool** sobre `solidaridad`. Cambia el número `1` por la parte numérica del comprobante anulado.

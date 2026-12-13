@@ -11,6 +11,8 @@ import java.util.List;
 import java.util.Map;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -32,23 +34,36 @@ class AutenticacionController {
     record EstadoUsuario(@NotNull Boolean activo) {
     }
 
-    record Sesion(String accessToken, String tokenType, long expiresIn, Rol rol) {
+    record Renovacion(@NotBlank @Pattern(regexp = "[A-Za-z0-9_-]{43}") String refreshToken) {
     }
 
     private final UsuariosService usuarios;
     private final Tokens tokens;
 
-    AutenticacionController(UsuariosService usuarios, Tokens tokens) {
+    private final Sesiones sesiones;
+
+    AutenticacionController(UsuariosService usuarios, Tokens tokens, Sesiones sesiones) {
+        this.sesiones = sesiones;
         this.usuarios = usuarios;
         this.tokens = tokens;
     }
 
     @PostMapping("/api/v1/auth/login")
-    ResponseEntity<Sesion> login(@RequestBody @Valid Credenciales credenciales) {
+    ResponseEntity<Sesiones.Respuesta> login(@RequestBody @Valid Credenciales credenciales) {
         String usuario = UsuariosService.normalizar(credenciales.usuario());
         Rol rol = usuarios.autenticar(usuario, credenciales.clave());
-        var sesion = new Sesion(tokens.emitir(usuario, rol), "Bearer", Tokens.VIGENCIA.toSeconds(), rol);
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(sesion);
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(sesiones.iniciar(usuario, rol));
+    }
+
+    @PostMapping("/api/v1/auth/refresh")
+    ResponseEntity<Sesiones.Respuesta> renovar(@RequestBody @Valid Renovacion renovacion) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(sesiones.renovar(renovacion.refreshToken()));
+    }
+
+    @PostMapping("/api/v1/auth/logout")
+    ResponseEntity<Void> cerrar(@AuthenticationPrincipal Jwt jwt) {
+        sesiones.cerrar(jwt.getClaimAsString("sid"), jwt.getSubject());
+        return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();
     }
 
     @GetMapping("/.well-known/jwks.json")

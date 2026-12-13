@@ -26,7 +26,7 @@ class Bandeja {
         db.sql("""
                 WITH lote AS (
                     SELECT id FROM notificaciones.mensajes
-                    WHERE publicado_en IS NULL
+                    WHERE publicado_en IS NULL AND habilitada
                     ORDER BY id
                     LIMIT 50
                     FOR UPDATE SKIP LOCKED

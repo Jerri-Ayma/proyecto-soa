@@ -5,6 +5,9 @@ import jakarta.validation.constraints.Positive;
 import java.net.URI;
 import java.util.List;
 import org.springframework.http.CacheControl;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -42,6 +45,16 @@ class CajaController {
     @GetMapping("/comprobantes/{id}")
     ResponseEntity<Comprobante> comprobante(@PathVariable("id") @Positive long id) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(caja.comprobante(id));
+    }
+
+    @GetMapping(value = "/comprobantes/{id}/pdf", produces = MediaType.APPLICATION_PDF_VALUE)
+    ResponseEntity<byte[]> pdf(@PathVariable("id") @Positive long id) {
+        var pago = caja.comprobante(id);
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .contentType(MediaType.APPLICATION_PDF)
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment().filename(pago.getCodigo() + ".pdf").build().toString())
+                .body(PdfComprobante.generar(pago));
     }
 
     @GetMapping("/comprobantes")

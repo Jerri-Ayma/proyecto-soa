@@ -1,6 +1,9 @@
 package pe.edu.solidaridad.pacientes;
 
 import java.time.Instant;
+import java.util.List;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.postgresql.util.PSQLException;
 import org.postgresql.util.ServerErrorMessage;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -14,6 +17,8 @@ import pe.edu.solidaridad.pacientes.AuditoriaPacientes.Accion;
 class PacienteService {
 
     record BajaPaciente(Accion accion, PacienteRespuesta paciente) {}
+
+    record Pagina(int pagina, int size, long total, boolean haySiguiente, List<PacienteRespuesta> resultados) {}
 
     private final PacienteRepository pacientes;
     private final AuditoriaPacientes auditoria;
@@ -36,12 +41,13 @@ class PacienteService {
     }
 
     @Transactional
-    public BajaPaciente darDeBaja(long id, String usuario) {
+    public BajaPaciente darDeBaja(long id, String usuario, boolean permiteEliminar) {
         Paciente paciente = pacientes.bloquear(id).orElseThrow(PacienteService::noEncontrado);
-        if (!paciente.estaActivo()) return new BajaPaciente(Accion.DESACTIVADO, paciente.aRespuesta());
-        if (pacientes.tieneVinculos(id)) {
-            paciente.desactivar();
-            auditoria.registrar(id, Accion.DESACTIVADO, usuario);
+        if (!permiteEliminar || pacientes.tieneVinculos(id)) {
+            if (paciente.estaActivo()) {
+                paciente.desactivar();
+                auditoria.registrar(id, Accion.DESACTIVADO, usuario);
+            }
             return new BajaPaciente(Accion.DESACTIVADO, paciente.aRespuesta());
         }
         pacientes.delete(paciente);
@@ -71,6 +77,12 @@ class PacienteService {
         }
         ServerErrorMessage detalle = postgres.getServerErrorMessage();
         return detalle != null && "uq_pacientes_dni".equals(detalle.getConstraint());
+    }
+
+    Pagina listar(int pagina, int tamano) {
+        var resultado = pacientes.findAll(PageRequest.of(pagina, tamano, Sort.by("id")));
+        return new Pagina(pagina, tamano, resultado.getTotalElements(), resultado.hasNext(),
+                resultado.map(Paciente::aRespuesta).getContent());
     }
 
     PacienteRespuesta buscarPorId(long id) {

@@ -49,10 +49,16 @@ function Invoke-Prueba {
             throw "$Metodo $Ruta devolvio HTTP $codigo; se esperaba $($Esperado -join ' o ')."
         }
         if (-not $Silencio) { Write-Host "$Metodo $Ruta -> $codigo" }
-        $texto = $respuesta.Content.ReadAsStringAsync().GetAwaiter().GetResult()
-        $datos = if ($codigo -lt 300 -and $texto) { ConvertFrom-Json @opcionesJson -InputObject $texto }
+        $tipo = $respuesta.Content.Headers.ContentType.MediaType
+        $datos = if ($codigo -lt 300 -and $tipo -eq 'application/pdf') {
+            $respuesta.Content.ReadAsByteArrayAsync().GetAwaiter().GetResult()
+        } elseif ($codigo -lt 300 -and $codigo -ne 204) {
+            $texto = $respuesta.Content.ReadAsStringAsync().GetAwaiter().GetResult()
+            if ($texto) { ConvertFrom-Json @opcionesJson -InputObject $texto }
+        }
         [pscustomobject]@{
             Codigo = $codigo; Datos = $datos; Ms = $reloj.Elapsed.TotalMilliseconds
+            Tipo = $tipo; Disposicion = $respuesta.Content.Headers.ContentDisposition
             NoStore = ($null -ne $respuesta.Headers.CacheControl -and $respuesta.Headers.CacheControl.NoStore)
         }
     } finally {
@@ -146,9 +152,18 @@ try {
     Confirmar ($admin.rol -eq 'ADMIN' -and $admin.tokenType -eq 'Bearer' -and $admin.accessToken -and
         $admin.expiresIn -gt 0) 'Se requiere una sesion de administrador.'
     $sesiones.ADMIN = $admin.accessToken
+    $sesionCierre = (Invoke-Prueba POST '/auth/login' 200 -Cuerpo $loginAdmin).Datos
+    $renovacion = (Invoke-Prueba POST '/auth/refresh' 200 -Cuerpo @{ refreshToken = $sesionCierre.refreshToken }).Datos
+    Confirmar ($renovacion.refreshToken -and $renovacion.refreshToken -ne $sesionCierre.refreshToken -and
+        $renovacion.accessToken -ne $sesionCierre.accessToken) 'Los tokens de la sesion no se renovaron.'
+    Invoke-Prueba POST '/auth/refresh' 401 -Cuerpo @{ refreshToken = $sesionCierre.refreshToken } | Out-Null
+    Invoke-Prueba POST '/auth/logout' 401 | Out-Null
+    Invoke-Prueba POST '/auth/logout' 204 -Token $renovacion.accessToken | Out-Null
+    Invoke-Prueba POST '/auth/refresh' 401 -Cuerpo @{ refreshToken = $renovacion.refreshToken } | Out-Null
+    Invoke-Prueba POST '/auth/login' 401 -Cuerpo @{ usuario = $loginAdmin.usuario; clave = "invalida.$sufijo" } | Out-Null
     Remove-Variable loginAdmin
 
-    foreach ($rol in @('RECEPCION', 'MEDICO', 'CAJA', 'FARMACIA')) {
+    foreach ($rol in @('RECEPCION', 'MEDICO', 'CAJA', 'FARMACIA', 'LABORATORIO')) {
         $datosCuenta = @{ usuario = "p11.$($rol.ToLowerInvariant()).$sufijo"; clave = [guid]::NewGuid().ToString('N'); rol = $rol }
         $creada = (Invoke-Prueba POST '/usuarios' 201 -Token $sesiones.ADMIN -Cuerpo $datosCuenta).Datos
         $cuenta = @{ id = $creada.id; usuario = $datosCuenta.usuario; clave = $datosCuenta.clave }
@@ -166,6 +181,18 @@ try {
     $lima = [TimeZoneInfo]::FindSystemTimeZoneById('SA Pacific Standard Time')
     $inicioAdmision = [TimeZoneInfo]::ConvertTimeFromUtc([datetime]::UtcNow, $lima).ToString('yyyy-MM-dd')
     $paciente = (Invoke-Prueba POST '/pacientes' 201 -Token $recepcion -Cuerpo $ficha).Datos
+    $padron = (Invoke-Prueba GET '/pacientes?page=0&size=1' 200 -Token $sesiones.ADMIN).Datos
+    Confirmar ($padron.size -eq 1 -and $padron.total -ge 1 -and @($padron.resultados).Count -eq 1) 'La pagina no respeta su tamano.'
+    Invoke-Prueba GET '/pacientes?page=-1&size=1' 400 -Token $recepcion | Out-Null
+    $idAuxiliar = (Invoke-Prueba POST '/pacientes' 201 -Token $recepcion -Cuerpo @{
+        dni = (Buscar-DniLibre $recepcion); nombres = 'Ficha'; apellidos = 'Temporal'
+    }).Datos.id
+    Invoke-Prueba DELETE "/pacientes/$idAuxiliar" 403 -Token $recepcion | Out-Null
+    $desactivada = (Invoke-Prueba PATCH "/pacientes/$idAuxiliar/baja" 200 -Token $recepcion).Datos
+    Confirmar ($desactivada.accion -eq 'DESACTIVADO' -and -not $desactivada.paciente.activo) 'Recepcion no desactivo la ficha.'
+    $eliminada = (Invoke-Prueba DELETE "/pacientes/$idAuxiliar" 200 -Token $sesiones.ADMIN).Datos
+    Confirmar ($eliminada.accion -eq 'ELIMINADO') 'Administracion no elimino la ficha sin vinculos.'
+    Invoke-Prueba GET "/pacientes/$idAuxiliar" 404 -Token $recepcion | Out-Null
     Write-Host "DNI de prueba: $dni"
     Invoke-Prueba POST '/pacientes' 409 -Token $recepcion -Cuerpo $ficha | Out-Null
     Invoke-Prueba GET '/pacientes/buscar?dni=123' 400 -Token $recepcion | Out-Null
@@ -230,6 +257,11 @@ try {
         @($procesoAtendido.etapas | Where-Object { $_.iniciadaEn -and $_.finalizadaEn -and $null -ne $_.duracionMs }).Count -eq 3) 'La atencion no cerro las tres etapas.'
     Esperar-Proceso "/procesos/comprobantes/$($nuevoPago.id)" $sesiones.ADMIN '' 'VIGENTE' | Out-Null
     Invoke-Prueba PATCH "/caja/comprobantes/$($nuevoPago.id)/anulacion" 409 -Token $sesiones.CAJA -Cuerpo $motivo | Out-Null
+    $rutaPdf = "/caja/comprobantes/$($nuevoPago.id)/pdf"
+    Invoke-Prueba GET $rutaPdf 403 -Token $recepcion | Out-Null
+    $pdf = Invoke-Prueba GET $rutaPdf 200 -Token $sesiones.CAJA
+    Confirmar ($pdf.Tipo -eq 'application/pdf' -and $pdf.NoStore -and $pdf.Disposicion.FileName -eq "$($nuevoPago.codigo).pdf" -and
+        [Text.Encoding]::ASCII.GetString([byte[]]$pdf.Datos, 0, 5) -eq '%PDF-') 'La descarga del comprobante no es un PDF.'
     $agenda = "/citas/paciente/$($paciente.id)"
     $detalleConsulta = "$historia/consultas/$($consulta.id)"
     $atendida = (Invoke-Prueba GET $agenda 200 -Token $recepcion).Datos | Where-Object id -eq $cita.id
@@ -255,7 +287,24 @@ try {
     Esperar-Mensaje '/notificaciones/correos' $sesiones.ADMIN "Receta digital $($receta.codigo)" $ficha.correo | Out-Null
     Esperar-Mensaje '/notificaciones/farmacia' $sesiones.FARMACIA "$($receta.codigo) emitida" 'Farmacia' | Out-Null
     Invoke-Prueba GET "$detalleConsulta/receta" 200 -Token $sesiones.MEDICO | Out-Null
-    Invoke-Prueba GET "$detalleConsulta/examenes" 200 -Token $sesiones.MEDICO | Out-Null
+    $examen = (Invoke-Prueba POST "$detalleConsulta/examenes" 201 -Token $sesiones.MEDICO -Cuerpo @{
+        nombre = "Examen ficticio $sufijo"
+    }).Datos
+    $examenesPendientes = (Invoke-Prueba GET '/laboratorio/examenes' 200 -Token $sesiones.LABORATORIO).Datos
+    Confirmar ($null -ne ($examenesPendientes | Where-Object id -eq $examen.id)) 'Falta el examen de prueba en Laboratorio.'
+    Invoke-Prueba POST "/laboratorio/examenes/$($examen.id)/resultado" 200 -Token $sesiones.LABORATORIO -Cuerpo @{
+        resultado = 'Resultado ficticio'
+    } | Out-Null
+    $examenClinico = (Invoke-Prueba GET "$detalleConsulta/examenes" 200 -Token $sesiones.MEDICO).Datos | Where-Object id -eq $examen.id
+    Confirmar ($examenClinico.resultado -eq 'Resultado ficticio') 'No se encontro el resultado en la historia.'
+
+    $rutaDerivaciones = "$detalleConsulta/derivaciones"
+    Invoke-Prueba GET $rutaDerivaciones 403 -Token $recepcion | Out-Null
+    $derivacion = (Invoke-Prueba POST $rutaDerivaciones 201 -Token $sesiones.MEDICO -Cuerpo @{
+        especialidadId = $turno.especialidadId; motivo = 'Derivacion ficticia'
+    }).Datos
+    $derivaciones = (Invoke-Prueba GET $rutaDerivaciones 200 -Token $sesiones.MEDICO).Datos
+    Confirmar ($null -ne ($derivaciones | Where-Object id -eq $derivacion.id)) 'No se encontro la derivacion en la historia.'
 
     $invitacion = Esperar-Mensaje '/notificaciones/correos' $sesiones.ADMIN ('Encuesta de atenci' + [char]0x00F3 + "n $($cita.codigoReserva)") $ficha.correo
     Confirmar (-not [string]::IsNullOrWhiteSpace($invitacion.tokenEncuesta)) 'El correo de la encuesta no tiene enlace.'
@@ -290,7 +339,9 @@ try {
     $rutas = @(
         @{ Ruta = '/usuarios'; Permitidos = @('ADMIN') }
         @{ Ruta = '/notificaciones/correos'; Permitidos = @('ADMIN') }
-        @{ Ruta = $busqueda; Permitidos = @('RECEPCION', 'MEDICO') }
+        @{ Ruta = $busqueda; Permitidos = @('ADMIN', 'RECEPCION', 'MEDICO') }
+        @{ Ruta = '/pacientes?page=0&size=1'; Permitidos = @('ADMIN', 'RECEPCION') }
+        @{ Ruta = '/laboratorio/examenes'; Permitidos = @('LABORATORIO') }
         @{ Ruta = $agenda; Permitidos = @('RECEPCION', 'MEDICO') }
         @{ Ruta = $historia; Permitidos = @('MEDICO') }
         @{ Ruta = $detalleConsulta; Permitidos = @('MEDICO') }
@@ -300,7 +351,7 @@ try {
     )
     foreach ($ruta in $rutas) {
         Invoke-Prueba GET $ruta.Ruta 401 -Silencio | Out-Null
-        foreach ($rol in @('ADMIN', 'RECEPCION', 'MEDICO', 'CAJA', 'FARMACIA')) {
+        foreach ($rol in @('ADMIN', 'RECEPCION', 'MEDICO', 'CAJA', 'FARMACIA', 'LABORATORIO')) {
             $esperado = if ($rol -in $ruta.Permitidos) { 200 } else { 403 }
             try {
                 Invoke-Prueba GET $ruta.Ruta $esperado -Token $sesiones[$rol] -Silencio | Out-Null
@@ -308,7 +359,7 @@ try {
                 throw "Rol $rol. $($_.Exception.Message)"
             }
         }
-        Write-Host "$($ruta.Ruta) -> permisos verificados para 5 roles y sin sesion"
+        Write-Host "$($ruta.Ruta) -> permisos verificados para 6 roles y sin sesion"
     }
     Invoke-Prueba POST '/citas' 403 -Token $sesiones.MEDICO -Cuerpo $reserva | Out-Null
 

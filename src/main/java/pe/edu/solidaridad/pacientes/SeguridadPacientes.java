@@ -19,6 +19,10 @@ class SeguridadPacientes {
                 .sessionManagement(sesiones -> sesiones.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(reglas -> reglas
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+                        .requestMatchers(HttpMethod.DELETE, "/api/v1/pacientes/{id}").hasAuthority("SCOPE_admin")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/pacientes").hasAnyAuthority("SCOPE_admin", "SCOPE_recepcion")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/pacientes/{id}").hasAnyAuthority("SCOPE_admin", "SCOPE_recepcion", "SCOPE_medico")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/pacientes/buscar").hasAnyAuthority("SCOPE_admin", "SCOPE_recepcion", "SCOPE_medico")
                         .requestMatchers(HttpMethod.GET, "/api/v1/pacientes", "/api/v1/pacientes/**")
                                 .hasAnyAuthority("SCOPE_recepcion", "SCOPE_medico")
                         .requestMatchers("/api/v1/pacientes", "/api/v1/pacientes/**")

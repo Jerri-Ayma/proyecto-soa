@@ -3,11 +3,12 @@ export const nombreRol: Record<Rol, string> = {
   ADMIN: 'Administración', RECEPCION: 'Recepción', MEDICO: 'Médico', FARMACIA: 'Farmacia', CAJA: 'Caja',
   LABORATORIO: 'Laboratorio',
 }
-export type Sesion = { accessToken: string; expiresIn: number; rol: Rol }
+export type Sesion = { accessToken: string; refreshToken: string; expiresIn: number; rol: Rol }
 export type Paciente = {
   id: number; dni: string; nombres: string; apellidos: string
   telefono: string | null; correo: string | null; direccion: string | null; activo: boolean
 }
+export type PaginaPacientes = { pagina: number; size: number; total: number; haySiguiente: boolean; resultados: Paciente[] }
 export type DatosPaciente = Omit<Paciente, 'id' | 'activo'>
 export type BajaPaciente = { accion: 'ELIMINADO'; paciente: null } | { accion: 'DESACTIVADO'; paciente: Paciente }
 export type Especialidad = { id: number; nombre: string }
@@ -80,6 +81,9 @@ export type ResultadoConsulta = Pick<Paciente, 'dni' | 'nombres' | 'apellidos'> 
   consultaId: number; pacienteId: number; citaId: number; registradaEn: string
 }
 export type BusquedaConsultas = { pagina: number; haySiguiente: boolean; resultados: ResultadoConsulta[] }
+export type Derivacion = {
+  id: number; especialidadId: number; especialidad: string; motivo: string; medico: string; registradaEn: string
+}
 export type Examen = {
   id: number; nombre: string; solicitadoPor: string; solicitadoEn: string
   resultado: string | null; registradoPor: string | null; registradoEn: string | null
@@ -124,9 +128,9 @@ export class ApiError extends Error {
 }
 
 async function request<T>(path: string, options: {
-  token?: string; method?: string; body?: unknown; signal?: AbortSignal
+  token?: string; method?: string; body?: unknown; signal?: AbortSignal; pdf?: boolean
 } = {}): Promise<T> {
-  const headers = new Headers({ Accept: 'application/json, application/problem+json' })
+  const headers = new Headers({ Accept: options.pdf ? 'application/pdf, application/problem+json' : 'application/json, application/problem+json' })
   if (options.token) headers.set('Authorization', 'Bearer ' + options.token)
   if (options.body !== undefined) headers.set('Content-Type', 'application/json')
   let response: Response
@@ -154,11 +158,19 @@ async function request<T>(path: string, options: {
       } as Record<number, string>)[response.status] || 'No se pudo completar la solicitud.'
     throw new ApiError(response.status, message)
   }
-  return (response.status === 204 ? undefined : await response.json()) as T
+  return (response.status === 204 ? undefined : options.pdf ? await response.blob() : await response.json()) as T
 }
 
 export function login(usuario: string, clave: string) {
   return request<Sesion>('/auth/login', { method: 'POST', body: { usuario, clave } })
+}
+
+export function renovarSesion(refreshToken: string) {
+  return request<Sesion>('/auth/refresh', { method: 'POST', body: { refreshToken } })
+}
+
+export function cerrarSesion(token: string) {
+  return request<void>('/auth/logout', { method: 'POST', token })
 }
 
 export function responderEncuesta(token: string, calificacion: number) {
@@ -179,7 +191,11 @@ export function api(token: string, onUnauthorized: () => void) {
       run<Paciente>('/pacientes/buscar?dni=' + encodeURIComponent(dni), { signal }),
     crearPaciente: (body: DatosPaciente) => run<Paciente>('/pacientes', { method: 'POST', body }),
     editarPaciente: (id: number, body: DatosPaciente) => run<Paciente>('/pacientes/' + id, { method: 'PUT', body }),
-    darDeBajaPaciente: (id: number) => run<BajaPaciente>('/pacientes/' + id, { method: 'DELETE' }),
+    listarPacientes: (pagina: number, signal?: AbortSignal) =>
+      run<PaginaPacientes>('/pacientes?page=' + pagina + '&size=20', { signal }),
+    darDeBajaPaciente: (id: number, eliminar = false) => eliminar
+      ? run<BajaPaciente>('/pacientes/' + id, { method: 'DELETE' })
+      : run<BajaPaciente>('/pacientes/' + id + '/baja', { method: 'PATCH' }),
     especialidades: (signal?: AbortSignal) => run<Especialidad[]>('/especialidades', { signal }),
     citasPaciente: (id: number, signal?: AbortSignal) => run<Cita[]>('/citas/paciente/' + id, { signal }),
     reporteCitas: (rango: { desde: string; hasta: string }, signal?: AbortSignal) =>
@@ -219,6 +235,12 @@ export function api(token: string, onUnauthorized: () => void) {
       run<Receta>(`/historias/paciente/${pacienteId}/consultas/${consultaId}/receta`, {
         method: 'POST', body: { medicamentos },
       }),
+    derivacionesConsulta: (pacienteId: number, consultaId: number, signal?: AbortSignal) =>
+      run<Derivacion[]>(`/historias/paciente/${pacienteId}/consultas/${consultaId}/derivaciones`, { signal }),
+    crearDerivacion: (pacienteId: number, consultaId: number, especialidadId: number, motivo: string) =>
+      run<Derivacion>(`/historias/paciente/${pacienteId}/consultas/${consultaId}/derivaciones`, {
+        method: 'POST', body: { especialidadId, motivo },
+      }),
     examenesConsulta: (pacienteId: number, consultaId: number, signal?: AbortSignal) =>
       run<Examen[]>(`/historias/paciente/${pacienteId}/consultas/${consultaId}/examenes`, { signal }),
     solicitarExamen: (pacienteId: number, consultaId: number, nombre: string) =>
@@ -247,6 +269,7 @@ export function api(token: string, onUnauthorized: () => void) {
         },
       }),
     comprobanteCaja: (id: number, signal?: AbortSignal) => run<Comprobante>('/caja/comprobantes/' + id, { signal }),
+    descargarComprobante: (id: number) => run<Blob>('/caja/comprobantes/' + id + '/pdf', { pdf: true }),
     anularComprobante: (id: number, motivo: string) =>
       run<Comprobante>(`/caja/comprobantes/${id}/anulacion`, { method: 'PATCH', body: { motivo } }),
     comprobantesCaja: (signal?: AbortSignal) => run<Comprobante[]>('/caja/comprobantes', { signal }),

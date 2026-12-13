@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Activity, CalendarDays, ChartColumn, ChevronRight, ClipboardPlus, ListTree, LogOut, Mail, Pill, Receipt, ShieldCheck, Stethoscope, TestTube, UsersRound } from 'lucide-react'
-import { api, nombreRol, type Paciente, type PortalApi, type Sesion } from './api'
+import { api, cerrarSesion, mensaje, nombreRol, renovarSesion, type Paciente, type PortalApi, type Sesion } from './api'
 import { fechaCabecera } from './time'
 import { Marca } from './ui'
 import Login from './Login'
@@ -38,10 +38,17 @@ function AccesoPersonal() {
 
   useEffect(() => {
     if (!sesion) return
-    const timer = window.setTimeout(() => {
-      setMotivo('Tu sesión venció. Ingresa de nuevo para continuar.')
-      setSesion(null)
-    }, Math.max(0, sesion.vence - Date.now()))
+    const timer = window.setTimeout(async () => {
+      try {
+        const datos = await renovarSesion(sesion.refreshToken)
+        setSesion(actual => actual === sesion
+          ? { ...datos, usuario: sesion.usuario, vence: Date.now() + datos.expiresIn * 1000 }
+          : actual)
+      } catch {
+        setMotivo('Tu sesión terminó. Ingresa de nuevo para continuar.')
+        setSesion(actual => actual === sesion ? null : actual)
+      }
+    }, Math.max(0, sesion.vence - Date.now() - 30_000))
     return () => window.clearTimeout(timer)
   }, [sesion])
 
@@ -49,7 +56,12 @@ function AccesoPersonal() {
     setMotivo('')
     setSesion({ ...datos, usuario, vence: Date.now() + datos.expiresIn * 1000 })
   }} />
-  return <Portal sesion={sesion} api={servicios} salir={() => { setMotivo(''); setSesion(null) }} />
+  return <Portal sesion={sesion} api={servicios} salir={async () => {
+    setMotivo('')
+    setSesion(null)
+    try { await cerrarSesion(sesion.accessToken) }
+    catch (error) { setMotivo('Se cerró el portal, pero el servidor no pudo confirmar el cierre. ' + mensaje(error)) }
+  }} />
 }
 
 function Portal({ sesion, api, salir }: { sesion: SesionActiva; api: PortalApi; salir: () => void }) {
@@ -65,6 +77,7 @@ function Portal({ sesion, api, salir }: { sesion: SesionActiva; api: PortalApi; 
   const [abrirReserva, setAbrirReserva] = useState(false)
   const nav = admin ? [
     { id: 'usuarios', titulo: 'Usuarios', icono: ShieldCheck },
+    { id: 'pacientes', titulo: 'Pacientes', icono: UsersRound },
     { id: 'reportes', titulo: 'Reportes', icono: ChartColumn },
     { id: 'procesos', titulo: 'Procesos', icono: ListTree },
     { id: 'monitoreo', titulo: 'Monitoreo', icono: Activity },
@@ -119,7 +132,7 @@ function Portal({ sesion, api, salir }: { sesion: SesionActiva; api: PortalApi; 
           pagina === 'farmacia' ? <Farmacia api={api} /> :
           pagina === 'caja' ? <Caja api={api} /> :
           pagina === 'laboratorio' ? <Laboratorio api={api} /> :
-          pagina === 'pacientes' ? <Pacientes api={api} paciente={paciente} seleccionar={setPaciente} irCitas={irCitas} /> :
+          pagina === 'pacientes' ? <Pacientes api={api} administrar={admin} paciente={paciente} seleccionar={setPaciente} irCitas={irCitas} /> :
           paciente ? <Citas key={paciente.id} api={api} paciente={paciente} abrirReserva={abrirReserva}
             volver={() => setPagina('pacientes')} /> :
             <><Encabezado titulo="Citas" descripcion="Busca al paciente para consultar su agenda y reservar un turno." />

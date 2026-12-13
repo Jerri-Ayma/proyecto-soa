@@ -1,11 +1,11 @@
 # Auditoría clínica y recuperación
 
-Clínica registra cada lectura exitosa de la historia, el detalle de una consulta, la receta o los exámenes desde las rutas del rol **Médico**. La fila guarda el usuario autenticado, el identificador del paciente, el de la consulta cuando corresponde y la fecha. La búsqueda paginada, los intentos sin permiso y las peticiones a registros inexistentes quedan fuera de esta bitácora de lecturas.
+Clínica registra cada lectura exitosa de la historia, el detalle de una consulta, la receta, los exámenes o las derivaciones desde las rutas del rol **Médico**. La fila guarda el usuario autenticado, el identificador del paciente, el de la consulta cuando corresponde y la fecha. La búsqueda paginada, los intentos sin permiso y las peticiones a registros inexistentes quedan fuera de esta bitácora de lecturas.
 
 ## Comprobar la bitácora
 
 1. En IntelliJ IDEA, mantén activos PostgreSQL, Pacientes, Citas, Autenticación y Gateway. Reinicia **ClinicaApplication** y espera que Flyway aplique `V6__auditoria_de_accesos_clinicos.sql`.
-2. En el portal, entra como **Médico**, busca un paciente ficticio y abre una consulta en su historia. El portal lee la historia y, al expandir una consulta, solicita la receta y los exámenes.
+2. En el portal, entra como **Médico**, busca un paciente ficticio y abre una consulta en su historia. El portal lee la historia y, al expandir una consulta, solicita la receta, los exámenes y las derivaciones.
 3. En pgAdmin, abre **Query Tool** en la base `solidaridad` y ejecuta la consulta. Si utilizas una cuenta médica con otro nombre, reemplaza `medico`.
 
 ```sql
@@ -17,7 +17,7 @@ ORDER BY registrada_en DESC, id DESC
 LIMIT 20;
 ```
 
-El portal genera filas `HISTORIA`, `RECETA` y `EXAMENES`. La acción `CONSULTA` se registra cuando un cliente llama a la ruta de detalle individual, que también cubre la prueba de integración. Una historia vacía sigue contando como lectura.
+El portal genera filas `HISTORIA`, `RECETA`, `EXAMENES` y `DERIVACIONES`. La acción `CONSULTA` se registra cuando un cliente llama a la ruta de detalle individual, que también cubre la prueba de integración. Una historia vacía sigue contando como lectura.
 
 ## Probar la API
 

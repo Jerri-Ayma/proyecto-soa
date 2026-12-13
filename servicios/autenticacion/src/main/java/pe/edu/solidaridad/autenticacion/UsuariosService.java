@@ -18,9 +18,11 @@ class UsuariosService {
     static final String FORMATO_USUARIO = "[A-Za-z0-9][A-Za-z0-9._-]{2,39}";
     private final UsuariosRepository usuarios;
     private final PasswordEncoder claves;
+    private final Sesiones sesiones;
     private final String hashDeComparacion;
 
-    UsuariosService(UsuariosRepository usuarios, PasswordEncoder claves) {
+    UsuariosService(UsuariosRepository usuarios, PasswordEncoder claves, Sesiones sesiones) {
+        this.sesiones = sesiones;
         this.usuarios = usuarios;
         this.claves = claves;
         hashDeComparacion = claves.encode("comparacion-sin-cuenta");
@@ -61,6 +63,7 @@ class UsuariosService {
         if (!activo && usuario.rol() == Rol.ADMIN && !usuarios.hayAdministrador()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Debe quedar al menos un administrador activo.");
         }
+        if (!activo) sesiones.cerrarTodas(usuario.usuario());
         return usuario;
     }
 

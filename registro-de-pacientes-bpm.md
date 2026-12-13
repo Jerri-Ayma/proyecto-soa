@@ -5,7 +5,8 @@ Al guardar una ficha, Recepción obtiene un código **PAC-…**. Cuando el pacie
 ```mermaid
 flowchart LR
     A["Recepción guarda la ficha"] --> B{"¿Tiene correo de prueba?"}
-    B -->|Sí| C["Esperar confirmación"]
+    B -->|Sí| E["Flowable habilita la publicación"]
+    E --> C["Esperar confirmación"]
     B -->|No| D["Registro cerrado"]
     C -->|Publicado o retirado| D
 ```
@@ -14,8 +15,8 @@ flowchart LR
 
 ## Prueba en IntelliJ
 
-1. Detén Gateway, Citas y Pacientes. En la ventana **Maven**, ejecuta **Lifecycle → compile** en los tres módulos.
-2. Inicia **PacientesApplication** para que Flyway aplique `V4__eventos_del_registro_de_pacientes.sql`. Luego inicia **CitasApplication** para desplegar el [nuevo modelo BPMN](servicios/citas/src/main/resources/procesos/registro-de-pacientes.bpmn20.xml). Inicia **GatewayApplication** y mantén activos PostgreSQL, Autenticación y **NotificacionesApplication**. Recarga el portal.
+1. Detén Gateway, Notificaciones, Citas y Pacientes. En la ventana **Maven**, ejecuta **Lifecycle → compile** en estos módulos.
+2. Inicia **PacientesApplication** para que Flyway aplique `V4__eventos_del_registro_de_pacientes.sql` y `V5__confirmacion_autorizada_por_bpm.sql`. Luego inicia **CitasApplication** para desplegar el [nuevo modelo BPMN](servicios/citas/src/main/resources/procesos/registro-de-pacientes.bpmn20.xml). Inicia **NotificacionesApplication** con la versión actual y luego **GatewayApplication**. Mantén activos PostgreSQL y Autenticación. Recarga el portal.
 3. Entra como **Recepción**, registra una ficha ficticia con un correo como `paciente@example.test` y anota su código **PAC-…**. Puedes verlo en la ficha.
 4. Entra como **Administración**, abre **Procesos → Registro de pacientes** y consulta ese código. Comprueba **Confirmación publicada** y abre **Correo de prueba** para ver el mensaje. Si el proceso aún está pendiente, espera unos segundos y pulsa **Actualizar**.
 5. Abre **Reportes** y elige la fecha de hoy según Lima. Debe aumentar el número de mediciones de registro. Reserva también una cita para comprobar el indicador de agendamiento. Elige en el reporte el día en que la reservaste.

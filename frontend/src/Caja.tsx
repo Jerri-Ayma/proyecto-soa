@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { CircleDollarSign, Receipt, Search } from 'lucide-react'
+import { CircleDollarSign, Download, Receipt, Search } from 'lucide-react'
 import { mensaje, type CitaCaja, type Comprobante, type MetodoPago, type PortalApi, type TipoComprobante } from './api'
 import { Encabezado } from './Encabezado'
 import { fechaCita, horaCita } from './time'
@@ -219,6 +219,8 @@ function VerComprobante({ api, id, cerrar, actualizada }: {
   const [motivo, setMotivo] = useState('')
   const [ocupado, setOcupado] = useState(false)
   const [errorAnulacion, setErrorAnulacion] = useState('')
+  const [descargando, setDescargando] = useState(false)
+  const [errorDescarga, setErrorDescarga] = useState('')
   useEffect(() => {
     const controller = new AbortController()
     api.comprobanteCaja(id, controller.signal)
@@ -226,6 +228,23 @@ function VerComprobante({ api, id, cerrar, actualizada }: {
       .catch(error => { if (!controller.signal.aborted) setError(mensaje(error)) })
     return () => controller.abort()
   }, [api, id])
+
+  async function descargar(comprobante: Comprobante) {
+    setDescargando(true)
+    setErrorDescarga('')
+    try {
+      const enlace = document.createElement('a')
+      const url = URL.createObjectURL(await api.descargarComprobante(comprobante.id))
+      enlace.href = url
+      enlace.download = comprobante.codigo + '.pdf'
+      enlace.click()
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+    } catch (error) {
+      setErrorDescarga(mensaje(error))
+    } finally {
+      setDescargando(false)
+    }
+  }
 
   async function anular(e: FormEvent) {
     e.preventDefault()
@@ -263,6 +282,7 @@ function VerComprobante({ api, id, cerrar, actualizada }: {
             <div><dt>Motivo</dt><dd className="break-words">{pago.motivoAnulacion}</dd></div>
           </dl>}
         </>}
+      {errorDescarga && <Aviso>{errorDescarga}</Aviso>}
       {confirmando ? <form className="space-y-3" onSubmit={anular}>
         <p className="text-sm text-muted">La cita volverá a quedar pendiente de pago.</p>
         <label className="campo"><span>Motivo de anulación</span>
@@ -279,6 +299,9 @@ function VerComprobante({ api, id, cerrar, actualizada }: {
         </div>
       </form> : <div className="modal-acciones">
         <button type="button" className="boton boton-secundario" onClick={cerrar}>Cerrar</button>
+        {pago && <button type="button" className="boton boton-secundario" disabled={descargando} onClick={() => void descargar(pago)}>
+          <Download size={16} aria-hidden /> {descargando ? 'Descargando…' : 'Descargar PDF'}
+        </button>}
         {pago?.anulable && <button type="button" className="boton boton-peligro"
           onClick={() => setConfirmando(true)}>Anular comprobante</button>}
       </div>}

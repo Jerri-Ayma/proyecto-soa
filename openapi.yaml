@@ -8,6 +8,30 @@ security:
   - BearerAuth: []
 paths:
   /pacientes:
+    get:
+      operationId: listarPacientes
+      summary: Listar fichas de pacientes ordenadas por ID
+      description: Disponible para Administración y Recepción. Incluye fichas activas e inactivas.
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 0, maximum: 1000000, default: 0 } }
+        - { name: size, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+      responses:
+        '200':
+          description: Página del padrón. Una página fuera del total devuelve resultados vacíos.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [pagina, size, total, haySiguiente, resultados]
+                properties:
+                  pagina: { type: integer }
+                  size: { type: integer }
+                  total: { type: integer }
+                  haySiguiente: { type: boolean }
+                  resultados: { type: array, items: { $ref: '#/components/schemas/Paciente' } }
+        '400': { description: Página o tamaño inválidos. }
+        '401': { description: Sesión ausente o inválida. }
+        '403': { description: Rol sin permiso de listado. }
     post:
       summary: Registrar un paciente
       operationId: registrarPaciente
@@ -96,7 +120,7 @@ paths:
           description: El DNI ya está registrado
     delete:
       summary: Dar de baja la ficha del paciente
-      description: Operación de Recepción. Elimina la ficha sin citas ni consultas o la desactiva si conserva esos vínculos.
+      description: Operación de Administración. Elimina la ficha sin citas ni consultas o la desactiva si conserva esos vínculos.
       operationId: darDeBajaPaciente
       responses:
         '200':
@@ -106,16 +130,32 @@ paths:
               schema:
                 $ref: '#/components/schemas/BajaPaciente'
         '403':
-          description: Se requiere el rol Recepción
+          description: Se requiere el rol Administración
         '404':
           description: Paciente no encontrado
+  /pacientes/{id}/baja:
+    patch:
+      operationId: desactivarPaciente
+      summary: Desactivar una ficha y conservar sus datos
+      description: Requiere Recepción. Una segunda solicitud devuelve la ficha ya inactiva.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64, minimum: 1 } }
+      responses:
+        '200':
+          description: Ficha inactiva.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BajaPaciente' }
+        '401': { description: Sesión ausente o inválida. }
+        '403': { description: Rol sin permiso de desactivación. }
+        '404': { description: Paciente inexistente. }
 components:
   securitySchemes:
     BearerAuth:
       type: http
       scheme: bearer
       bearerFormat: JWT
-      description: Token de acceso. Médico puede consultar fichas. Las modificaciones requieren Recepción.
+      description: Token de acceso. Recepción registra, edita y desactiva. Administración puede eliminar. Médico consulta fichas individuales.
   responses:
     PacienteEncontrado:
       description: Paciente encontrado
