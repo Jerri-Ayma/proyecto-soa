@@ -25,6 +25,7 @@ class SeguridadCitas {
                                 .hasAuthority("SCOPE_admin")
                         .requestMatchers(HttpMethod.GET, "/api/v1/reportes/citas", "/api/v1/reportes/citas/desglose", "/api/v1/reportes/admision")
                                 .hasAuthority("SCOPE_admin")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/citas").hasAuthority("SCOPE_recepcion")
                         .requestMatchers(HttpMethod.GET, "/api/v1/citas", "/api/v1/citas/**", "/api/v1/especialidades")
                                 .hasAnyAuthority("SCOPE_recepcion", "SCOPE_medico")
                         .requestMatchers("/api/v1/citas", "/api/v1/citas/**", "/api/v1/especialidades")
