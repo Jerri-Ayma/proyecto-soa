@@ -6,6 +6,7 @@ import { Marca } from './ui'
 import Login from './Login'
 import { Pacientes, BuscarPaciente } from './Pacientes'
 import Citas from './Citas'
+import AgendaGeneral from './AgendaGeneral'
 import Usuarios from './Usuarios'
 import Clinica from './Clinica'
 import Farmacia from './Farmacia'
@@ -18,7 +19,7 @@ import EncuestaPaciente from './EncuestaPaciente'
 import ProcesosAtencion from './ProcesosAtencion'
 import Monitoreo from './Monitoreo'
 
-type Pagina = 'pacientes' | 'citas' | 'usuarios' | 'clinica' | 'farmacia' | 'caja' | 'correos' | 'reportes' | 'laboratorio' | 'procesos' | 'monitoreo'
+type Pagina = 'pacientes' | 'citas' | 'agenda' | 'usuarios' | 'clinica' | 'farmacia' | 'caja' | 'correos' | 'reportes' | 'laboratorio' | 'procesos' | 'monitoreo'
 type SesionActiva = Sesion & { usuario: string; vence: number }
 
 export default function App() {
@@ -89,6 +90,7 @@ function Portal({ sesion, api, salir }: { sesion: SesionActiva; api: PortalApi; 
     caja ? [{ id: 'caja', titulo: 'Caja', icono: Receipt }] as const : [
     { id: 'pacientes', titulo: 'Pacientes', icono: UsersRound },
     { id: 'citas', titulo: 'Citas', icono: CalendarDays },
+    { id: 'agenda', titulo: 'Agenda general', icono: ListTree },
   ] as const
 
   function irCitas(reservar: boolean) {
@@ -132,6 +134,7 @@ function Portal({ sesion, api, salir }: { sesion: SesionActiva; api: PortalApi; 
           pagina === 'farmacia' ? <Farmacia api={api} /> :
           pagina === 'caja' ? <Caja api={api} /> :
           pagina === 'laboratorio' ? <Laboratorio api={api} /> :
+          pagina === 'agenda' ? <AgendaGeneral api={api} /> :
           pagina === 'pacientes' ? <Pacientes api={api} administrar={admin} paciente={paciente} seleccionar={setPaciente} irCitas={irCitas} /> :
           paciente ? <Citas key={paciente.id} api={api} paciente={paciente} abrirReserva={abrirReserva}
             volver={() => setPagina('pacientes')} /> :

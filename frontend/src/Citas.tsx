@@ -3,19 +3,13 @@ import { CalendarDays, CalendarPlus, Clock3, Pencil, UserRound, UserRoundX, XCir
 import { ApiError, mensaje, nombreModalidad, type Cita, type Especialidad, type Modalidad, type Paciente, type PortalApi } from './api'
 import { Encabezado } from './Encabezado'
 import { EstadoPagoCita } from './EstadoPagoCita'
+import { estadosCita } from './estadosCita'
 import { fechaCita, horaCita, horaCorta, hoyEnLima, sePuedeEditar, turnoTerminado } from './time'
 import { Aviso, Cargando, Modal } from './ui'
 
 const filtros = ['Todas', 'Programadas', 'Atendidas', 'Canceladas', 'Inasistencias'] as const
 type Filtro = (typeof filtros)[number]
 type Cierre = { cita: Cita; accion: 'cancelar' | 'inasistencia' }
-const estados = {
-  PROGRAMADA: { etiqueta: 'Programada', filtro: 'Programadas', estilo: 'estado-activo' },
-  ATENDIDA: { etiqueta: 'Atendida', filtro: 'Atendidas', estilo: 'estado-atendido' },
-  CANCELADA: { etiqueta: 'Cancelada', filtro: 'Canceladas', estilo: 'estado-cancelado' },
-  NO_ASISTIO: { etiqueta: 'No asistió', filtro: 'Inasistencias', estilo: 'estado-cancelado' },
-} as const
-
 export default function Citas({ api, paciente, abrirReserva, volver }: {
   api: PortalApi; paciente: Paciente; abrirReserva: boolean; volver: () => void
 }) {
@@ -44,7 +38,7 @@ export default function Citas({ api, paciente, abrirReserva, volver }: {
     return () => controller.abort()
   }, [api, paciente.id, version])
 
-  const visibles = citas.filter(cita => filtro === 'Todas' || filtro === estados[cita.estado].filtro)
+  const visibles = citas.filter(cita => filtro === 'Todas' || filtro === estadosCita[cita.estado].filtro)
 
   return <>
     <Encabezado titulo="Citas" descripcion="Reserva y gestiona los turnos del paciente seleccionado."
@@ -79,7 +73,7 @@ export default function Citas({ api, paciente, abrirReserva, volver }: {
             <td>{especialidades.find(e => e.id === cita.especialidadId)?.nombre ?? 'Especialidad ' + cita.especialidadId}</td>
             <td>{nombreModalidad[cita.modalidad]}</td>
             <td><span>{fechaCita(cita.inicio)}</span><small>{horaCita(cita.inicio)}</small></td>
-            <td><span className={'estado ' + estados[cita.estado].estilo}>{estados[cita.estado].etiqueta}</span></td>
+            <td><span className={'estado ' + estadosCita[cita.estado].estilo}>{estadosCita[cita.estado].etiqueta}</span></td>
             <td><EstadoPagoCita cita={cita} /></td>
             <td>{cita.estado === 'PROGRAMADA' && <div className="acciones-tabla">
               {!cita.pagoRegistrado && sePuedeEditar(cita.inicio) && <>

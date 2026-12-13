@@ -64,3 +64,9 @@ El cuerpo de `PUT /citas/{id}` contiene directamente `especialidadId`, `fecha` y
 - `AgendaRepository` realiza las consultas SQL y las escrituras atómicas con Spring JDBC.
 - `PacienteClient` verifica por HTTP que el paciente exista en el servicio del paso 1.
 - `V1__crear_agenda.sql` crea las tablas, los horarios de demostración y el índice único que protege el turno incluso con solicitudes simultáneas.
+
+## Agenda general de Recepción
+
+Abre **Agenda general** en el menú de Recepción. El portal empieza con la fecha de hoy en Lima. Puedes consultar otro día y filtrar por especialidad o por estado. Las filas se ordenan por hora y muestran el código de reserva, el paciente, la especialidad y el estado.
+
+La consulta de solo lectura usa GET /api/v1/citas con fecha obligatoria y filtros opcionales especialidadId y estado. El detalle y las acciones de cada paciente siguen disponibles en **Citas**. La prueba integral verifica los filtros, el rol y el estado después de atender la cita.

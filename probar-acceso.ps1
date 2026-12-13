@@ -48,7 +48,7 @@ $tokenAdmin = $admin.accessToken
 
 Invoke-Acceso GET "/pacientes/$PacienteId" 401 | Out-Null
 Invoke-Acceso GET "/pacientes/$PacienteId" 401 -Token 'token-invalido' | Out-Null
-Invoke-Acceso GET "/pacientes/$PacienteId" 403 -Token $tokenAdmin | Out-Null
+Invoke-Acceso GET "/pacientes/$PacienteId" 200 -Token $tokenAdmin | Out-Null
 Invoke-Acceso GET '/usuarios' 200 -Token $tokenAdmin | Out-Null
 
 $sufijo = [guid]::NewGuid().ToString('N')

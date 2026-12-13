@@ -184,9 +184,16 @@ try {
     $padron = (Invoke-Prueba GET '/pacientes?page=0&size=1' 200 -Token $sesiones.ADMIN).Datos
     Confirmar ($padron.size -eq 1 -and $padron.total -ge 1 -and @($padron.resultados).Count -eq 1) 'La pagina no respeta su tamano.'
     Invoke-Prueba GET '/pacientes?page=-1&size=1' 400 -Token $recepcion | Out-Null
+    $dniAuxiliar = Buscar-DniLibre $recepcion
     $idAuxiliar = (Invoke-Prueba POST '/pacientes' 201 -Token $recepcion -Cuerpo @{
-        dni = (Buscar-DniLibre $recepcion); nombres = 'Ficha'; apellidos = 'Temporal'
+        dni = $dniAuxiliar; nombres = 'Ficha'; apellidos = 'Temporal'
     }).Datos.id
+    $edicion = @{ dni = $dniAuxiliar; nombres = 'Ficha'; apellidos = 'Editada'; telefono = '999000001' }
+    $respuestaEditada = (Invoke-Prueba PUT "/pacientes/$idAuxiliar" 200 -Token $recepcion -Cuerpo $edicion).Datos
+    $fichaEditada = (Invoke-Prueba GET "/pacientes/$idAuxiliar" 200 -Token $recepcion).Datos
+    Confirmar ($respuestaEditada.id -eq $idAuxiliar -and $fichaEditada.id -eq $idAuxiliar -and
+        $fichaEditada.dni -eq $dniAuxiliar -and $fichaEditada.apellidos -eq $edicion.apellidos -and
+        $fichaEditada.telefono -eq $edicion.telefono) 'La edicion no se guardo en la ficha original.'
     Invoke-Prueba DELETE "/pacientes/$idAuxiliar" 403 -Token $recepcion | Out-Null
     $desactivada = (Invoke-Prueba PATCH "/pacientes/$idAuxiliar/baja" 200 -Token $recepcion).Datos
     Confirmar ($desactivada.accion -eq 'DESACTIVADO' -and -not $desactivada.paciente.activo) 'Recepcion no desactivo la ficha.'
@@ -203,6 +210,19 @@ try {
     $reserva = @{ pacienteId = $paciente.id; turno = $turno }
     $cita = (Invoke-Prueba POST '/citas' 201 -Token $recepcion -Cuerpo $reserva).Datos
     Write-Host "Cita de prueba: $($cita.codigoReserva)"
+    $agendaDia = "/citas?fecha=$($turno.fecha)"
+    $agendaEspecialidad = "$agendaDia&especialidadId=$($turno.especialidadId)"
+    $citasDia = @((Invoke-Prueba GET $agendaDia 200 -Token $recepcion).Datos)
+    Confirmar ($cita.id -in $citasDia.id) 'Falta la cita nueva en la agenda del dia.'
+    $programadas = @((Invoke-Prueba GET "$agendaEspecialidad&estado=PROGRAMADA" 200 -Token $recepcion).Datos)
+    $fila = $programadas | Where-Object id -eq $cita.id
+    Confirmar ($fila.codigoReserva -eq $cita.codigoReserva -and $fila.paciente -eq "$($ficha.nombres) $($ficha.apellidos)" -and
+        @($programadas | Where-Object { $_.especialidadId -ne $turno.especialidadId -or $_.estado -ne 'PROGRAMADA' }).Count -eq 0) 'Los filtros de agenda no coinciden.'
+    $atendidas = @((Invoke-Prueba GET "$agendaEspecialidad&estado=ATENDIDA" 200 -Token $recepcion).Datos)
+    Confirmar ($cita.id -notin $atendidas.id) 'La agenda muestra una cita programada como atendida.'
+    Invoke-Prueba GET "$agendaDia&estado=INVALIDO" 400 -Token $recepcion | Out-Null
+    Invoke-Prueba GET $agendaDia 403 -Token $sesiones.MEDICO | Out-Null
+    Invoke-Prueba GET $agendaDia 401 | Out-Null
     Invoke-Prueba POST '/citas' 409 -Token $recepcion -Cuerpo $reserva | Out-Null
     Confirmar ($cita.estado -eq 'PROGRAMADA' -and $cita.pagoRegistrado -eq $false) 'La cita nueva debe quedar pendiente de pago.'
     $rutaProceso = "/procesos/citas/$($cita.id)"
@@ -269,6 +289,8 @@ try {
     $detalleConsulta = "$historia/consultas/$($consulta.id)"
     $atendida = (Invoke-Prueba GET $agenda 200 -Token $recepcion).Datos | Where-Object id -eq $cita.id
     Confirmar ($consulta.citaId -eq $cita.id -and $atendida.estado -eq 'ATENDIDA' -and $atendida.pagoRegistrado) 'La cita debe figurar atendida y pagada.'
+    $atendidas = @((Invoke-Prueba GET "$agendaEspecialidad&estado=ATENDIDA" 200 -Token $recepcion).Datos)
+    Confirmar ($cita.id -in $atendidas.id) 'La agenda no refleja la atencion ya registrada.'
     $detalle = Invoke-Prueba GET $detalleConsulta 200 -Token $sesiones.MEDICO
     Confirmar ($detalle.NoStore -and $detalle.Datos.id -eq $consulta.id) 'El detalle clinico no coincide o permite almacenarse en cache.'
     Invoke-Prueba GET ($detalleConsulta + '0000') 404 -Token $sesiones.MEDICO | Out-Null

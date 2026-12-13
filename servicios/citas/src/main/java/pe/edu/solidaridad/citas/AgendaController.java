@@ -62,6 +62,15 @@ class AgendaController {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(agenda.indicadoresAdmision(desde, hasta));
     }
 
+    @GetMapping("/citas")
+    ResponseEntity<List<CitaAgenda>> agendaDelDia(
+            @RequestParam("fecha") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha,
+            @RequestParam(value = "especialidadId", required = false) @Positive Long especialidadId,
+            @RequestParam(value = "estado", required = false) CitaAgenda.Estado estado) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .body(agenda.agendaDelDia(fecha, especialidadId, estado));
+    }
+
     @PostMapping("/citas")
     ResponseEntity<Cita> reservar(@RequestBody @Valid NuevaCita solicitud) {
         Cita cita = agenda.reservar(solicitud);

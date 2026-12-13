@@ -83,6 +83,24 @@ class AgendaRepository {
                 .query(Cita.class).optional();
     }
 
+    List<CitaAgenda> agendaDelDia(LocalDate fecha, Long especialidadId, CitaAgenda.Estado estado) {
+        return jdbc.sql("""
+                SELECT r.id, p.nombres || ' ' || p.apellidos AS paciente,
+                       e.id AS especialidad_id, e.nombre AS especialidad, r.inicio, r.estado
+                FROM citas.reservas r
+                JOIN citas.especialidades e ON e.id = r.especialidad_id
+                JOIN public.pacientes p ON p.id = r.paciente_id
+                WHERE r.inicio >= :inicio AND r.inicio < :finExclusivo
+                  AND (:especialidadId IS NULL OR r.especialidad_id = :especialidadId)
+                  AND (:estado IS NULL OR r.estado = :estado)
+                ORDER BY r.inicio, r.id
+                """).param("inicio", fecha.atStartOfDay())
+                .param("finExclusivo", fecha.plusDays(1).atStartOfDay())
+                .param("especialidadId", especialidadId, Types.BIGINT)
+                .param("estado", estado == null ? null : estado.name(), Types.VARCHAR)
+                .query(CitaAgenda.class).list();
+    }
+
     Optional<Cita> porId(long id) {
         return jdbc.sql("""
                 SELECT id, paciente_id, especialidad_id, inicio, estado, pago_registrado, modalidad,

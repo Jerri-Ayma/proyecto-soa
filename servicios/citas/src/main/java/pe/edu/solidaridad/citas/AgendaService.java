@@ -48,6 +48,11 @@ class AgendaService {
         }
     }
 
+    List<CitaAgenda> agendaDelDia(LocalDate fecha, Long especialidadId, CitaAgenda.Estado estado) {
+        verificarRango(fecha, fecha);
+        return agenda.agendaDelDia(fecha, especialidadId, estado);
+    }
+
     Cita porId(long id) {
         return agenda.porId(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cita no encontrada."));

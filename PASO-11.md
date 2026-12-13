@@ -29,6 +29,8 @@ La prueba usa el puerto 8090 y hace las solicitudes a `127.0.0.1`. Si configuras
 
 | Comprobación | Resultado esperado |
 | --- | --- |
+| Editar una ficha ficticia | La API actualiza sus datos y una consulta posterior por ID confirma que se guardaron. |
+| Consultar la agenda del día | Recepción filtra por fecha, especialidad y estado. La cita cambia de lista al guardar la atención. |
 | Registrar y buscar el paciente | Alta 201 y búsqueda 200 con el mismo DNI. Alta duplicada 409 y DNI inválido 400. |
 | Reservar el turno | Alta 201, cita programada y pendiente de pago. Reservar el mismo turno devuelve 409. |
 | Intentar atender antes de pagar | La API devuelve 409 y la historia sigue sin consultas. |

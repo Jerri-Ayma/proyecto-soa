@@ -21,6 +21,10 @@ export type Cita = {
   modalidad: Modalidad
   satisfaccionRegistrada: boolean
 }
+export type CitaAgenda = Pick<Cita, 'id' | 'especialidadId' | 'inicio' | 'estado' | 'codigoReserva'> & {
+  paciente: string; especialidad: string
+}
+export type FiltrosAgenda = { fecha: string; especialidadId?: string; estado?: Cita['estado'] }
 export type IndicadoresCitas = {
   tasaCancelacion: number | null; tasaInasistencia: number | null; diasHastaAtencion: number | null
   citasConTiempo: number
@@ -197,6 +201,8 @@ export function api(token: string, onUnauthorized: () => void) {
       ? run<BajaPaciente>('/pacientes/' + id, { method: 'DELETE' })
       : run<BajaPaciente>('/pacientes/' + id + '/baja', { method: 'PATCH' }),
     especialidades: (signal?: AbortSignal) => run<Especialidad[]>('/especialidades', { signal }),
+    agendaGeneral: (filtros: FiltrosAgenda, signal?: AbortSignal) =>
+      run<CitaAgenda[]>('/citas?' + new URLSearchParams(filtros), { signal }),
     citasPaciente: (id: number, signal?: AbortSignal) => run<Cita[]>('/citas/paciente/' + id, { signal }),
     reporteCitas: (rango: { desde: string; hasta: string }, signal?: AbortSignal) =>
       run<ReporteCitas>('/reportes/citas/desglose?' + new URLSearchParams(rango), { signal }),
