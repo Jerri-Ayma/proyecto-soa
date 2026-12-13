@@ -1,19 +1,22 @@
 # Guía de arranque local
 
-Esta guía inicia el portal completo del Policlínico Solidaridad en Windows con IntelliJ IDEA y una base de demostración. Usa fichas ficticias y direcciones terminadas en `.test` para ver los mensajes en **Correo de prueba**.
+Usa IntelliJ IDEA, un JDK compatible con Java 21 y Node.js 22.12 o posterior dentro de la rama 22, o Node.js 24 o posterior. Para las pruebas del portal, usa datos ficticios y correos terminados en `.test`.
 
-## 1. Prepara las herramientas y PostgreSQL
+## Preparar PostgreSQL
 
-- Abre la carpeta del repositorio en IntelliJ IDEA. Configura el SDK y el ejecutor de Maven con un JDK 21 o compatible. Los módulos compilan para Java 21.
-- Para el portal, usa Node.js 22.12 o posterior dentro de la rama 22, o Node.js 24 o posterior. Abre PowerShell y verifica `node --version` y `npm.cmd --version`. Si npm está disponible en la terminal de Windows pero falta en IntelliJ, vuelve a abrir IntelliJ para que reciba el PATH actualizado.
-- Inicia PostgreSQL. El entorno del piloto usa PostgreSQL 19 local en el puerto 5432. Reutiliza la base `solidaridad` y el usuario del proyecto si ya los tienes. Para una base nueva, crea desde pgAdmin un rol con inicio de sesión y una base de demostración con ese rol como propietario. Guarda la contraseña del rol para configurar los servicios.
-- Puedes usar el PostgreSQL 17 de `compose.yaml` como alternativa local. Desde la raíz ejecuta `docker compose up -d db` y configura los servicios para el puerto **5433** del equipo.
+Inicia PostgreSQL y usa una base de demostración `solidaridad` con un rol propietario que pueda iniciar sesión. El PostgreSQL local del piloto usó el puerto **5432**. Como alternativa, `docker compose up -d db` inicia PostgreSQL 17 con el puerto **5433** de tu equipo. La [configuración de Compose](compose.yaml) define su base y usuario.
 
-## 2. Importa los módulos Maven
+## Iniciar los servicios
 
-Importa el `pom.xml` de la raíz y vincula los siete POM de `servicios`. En la ventana **Maven** de IntelliJ puedes usar **Add Maven Projects** y seleccionar cada POM de la tabla. Después recarga los proyectos Maven.
+En IntelliJ, importa el `pom.xml` de la raíz y vincula los siete POM de `servicios/` desde **Maven → Add Maven Projects**. En **Run → Edit Configurations**, asigna el módulo correspondiente a cada clase principal.
 
-| Aplicación | POM | Puerto HTTP |
+En los siete servicios que usan PostgreSQL, configura `DB_URL`, `DB_USER` y `DB_PASSWORD` con los mismos valores. Para el puerto 5432, usa `jdbc:postgresql://127.0.0.1:5432/solidaridad`. Configura la URL también en Pacientes, cuyo valor predeterminado usa 5433. Gateway usa configuración HTTP y JWT.
+
+Si la base es nueva, configura `AUTH_ADMIN_PASSWORD` en Autenticación (12 a 128 caracteres). La cuenta inicial es `admin` y se puede elegir otra con `AUTH_ADMIN_USERNAME`. En una base existente, usa una cuenta activa de Administración.
+
+Inicia las aplicaciones en este orden. Espera a que cada una muestre `Started`.
+
+| Aplicación | POM | Puerto |
 | --- | --- | ---: |
 | PacientesApplication | `pom.xml` | 8080 |
 | AutenticacionApplication | `servicios/autenticacion/pom.xml` | 8082 |
@@ -24,18 +27,11 @@ Importa el `pom.xml` de la raíz y vincula los siete POM de `servicios`. En la v
 | NotificacionesApplication | `servicios/notificaciones/pom.xml` | 8086 |
 | GatewayApplication | `servicios/gateway/pom.xml` | 8090 |
 
-Laboratorio forma parte de Clínica y usa el puerto 8083.
+Laboratorio se ejecuta dentro de Clínica. Pacientes y Citas aplican las migraciones que usan los módulos siguientes. Si cambias sus puertos, ajusta las URL de Gateway y las conexiones directas de Citas a Pacientes, Clínica y Caja.
 
-## 3. Configura y ejecuta las aplicaciones
+## Abrir y usar el portal
 
-1. Abre la clase principal de cada módulo. El triángulo junto a la clase crea su configuración de ejecución. En **Run → Edit Configurations**, revisa que cada configuración use el módulo de su propia aplicación.
-2. En **Environment variables** de los siete servicios con base de datos, agrega `DB_URL`, `DB_USER` y `DB_PASSWORD`. Usa los mismos valores para todos. Para PostgreSQL local, la URL habitual es `jdbc:postgresql://127.0.0.1:5432/solidaridad`. Es importante configurarla también para Pacientes, cuyo valor predeterminado apunta al puerto 5433. Gateway usa su configuración HTTP y JWT.
-3. Si la base es nueva, agrega **solo a AutenticacionApplication** `AUTH_ADMIN_PASSWORD` con una clave de 12 a 128 caracteres. La cuenta inicial se llama `admin` salvo que configures `AUTH_ADMIN_USERNAME`. En una base existente, usa la cuenta ya creada. Conserva las contraseñas en tus configuraciones locales de IntelliJ.
-4. Inicia las aplicaciones en el **orden de la tabla**, de arriba abajo. Espera el mensaje `Started` de cada una antes de seguir. Pacientes prepara las tablas de Pacientes y Notificaciones. Citas debe aplicar sus migraciones antes de los módulos que usan sus tablas y procesos.
-
-## 4. Abre el portal y comprueba el arranque
-
-En una terminal PowerShell situada en la raíz del repositorio:
+Desde la raíz del repositorio, abre PowerShell y ejecuta:
 
 ```powershell
 Set-Location .\frontend
@@ -43,31 +39,34 @@ npm.cmd ci
 npm.cmd run dev
 ```
 
-Abre [el portal local](http://127.0.0.1:5173/). Inicia sesión como Administración. Desde **Usuarios → Nueva cuenta** puedes crear las cuentas de Recepción, Caja, Médico, Laboratorio y Farmacia para recorrer la demostración.
+Entra al [portal local](http://127.0.0.1:5173/). Si falta `npm.cmd` en IntelliJ, prueba desde PowerShell de Windows o vuelve a abrir el editor. Vite reenvía `/api/v1` a Gateway en el puerto 8090. Si lo cambiaste, define `GATEWAY_URL` antes de iniciar Vite.
 
-En otra terminal situada en la raíz del repositorio, ejecuta el comprobador de los ocho servicios, PostgreSQL y el portal:
+| Rol | Recorrido |
+| --- | --- |
+| Administración | Crea cuentas desde **Usuarios**. Consulta **Procesos**, **Correo de prueba**, **Reportes** y **Monitoreo**. |
+| Recepción | Busca o registra una ficha por DNI, reserva un turno y comunica el código `CITA-…` a Caja. |
+| Caja | Busca la cita, registra el pago y abre el comprobante de demostración. |
+| Médico | Busca al paciente, actualiza las citas después del pago, guarda la consulta y emite la receta. También puede solicitar un examen o registrar una derivación. |
+| Laboratorio | Abre la solicitud pendiente y guarda el resultado ficticio. Médico lo consulta en la historia. |
+| Farmacia | Abre la receta desde **Avisos**, revisa el inventario y registra la dispensación. |
+| Paciente ficticio | Abre el enlace de encuesta desde **Correo de prueba**. La respuesta se registra una sola vez. |
+
+En **Procesos**, usa `PAC-…` para seguir el alta, `CITA-…` para seguir la atención y `BOL-…` o `FAC-…` para seguir el comprobante. Caja puede anular un comprobante vigente mientras la cita siga programada. Tras la compensación BPM, actualiza la cita y confirma que volvió a **Pendiente de pago** antes de registrar otro cobro.
+
+## Comprobaciones
+
+Desde la raíz, ejecuta:
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\comprobar-arranque.ps1 -Etapa Farmacia
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\probar-integracion.ps1
 ```
 
-Si usas Docker Compose en 5433, agrega `-PuertoPostgres 5433`. Un 401 en una ruta protegida es el resultado esperado del comprobador sin sesión. Para probar el recorrido completo con datos ficticios, sigue la [prueba integral](cierre-academico.md#pruebas-y-contratos) y la [demostración por roles](cierre-academico.md#demostración-por-roles).
+El comprobador admite `-Etapa Admision` y `-Etapa Atencion` para arranques parciales. Si PostgreSQL usa 5433, agrega `-PuertoPostgres 5433`. Un 401 en una ruta protegida se espera en esa comprobación. La prueba integral pide la cuenta de Administración y crea registros ficticios en la base conectada. Para repetirla, usa una base de prueba.
 
-| Si ves esto | Revisa esto |
+| Problema | Qué revisar |
 | --- | --- |
-| `28P01` al arrancar | Que `DB_USER` y `DB_PASSWORD` correspondan al rol de PostgreSQL en la instancia indicada por `DB_URL`. |
-| Flyway indica un checksum distinto | Comprueba si hay cambios locales en las migraciones aplicadas. Conserva su versión publicada y usa una migración nueva para futuros cambios de esquema. |
-| Vite abre el portal, pero falla el inicio de sesión | Comprueba que Autenticación y Gateway estén activos. En desarrollo, Vite reenvía `/api/v1` al puerto 8090. Si configuraste otro puerto de Gateway, define `GATEWAY_URL` en la terminal de Vite antes de arrancarlo. |
-| Abre Recepción, pero falla otro módulo | Inicia la aplicación del módulo y revisa el comprobador de la etapa completa. |
-
-## Arranque por etapas
-
-Para revisar una puesta en marcha local por módulo, ejecuta el comprobador desde la raíz con `-Etapa Admision`, `-Etapa Atencion` y `-Etapa Farmacia`. Mantén encendidos los servicios de las etapas anteriores.
-
-| Etapa | Servicios que intervienen | Evidencia |
-| --- | --- | --- |
-| Admisión | PostgreSQL, Pacientes, Autenticación, Citas, Gateway y portal | Iniciar sesión, crear una ficha ficticia y reservar una cita. |
-| Atención | Añade Caja y Clínica | Cobrar la cita, guardar la consulta y emitir una receta. |
-| Farmacia | Añade Notificaciones y Farmacia | Abrir la receta desde Avisos y comprobar la entrega y el saldo. |
-
-Para observar el arranque en varias rondas, agrega `-Rondas 5 -IntervaloSegundos 10`. Registra la hora y el servicio de cada incidencia y vuelve a comprobar la etapa después de recuperarlo. El [acta de jornada simulada](acta-de-jornada-simulada.md) documenta una ejecución completa.
+| PostgreSQL devuelve `28P01` o no conecta | Compara el rol y su clave con `DB_USER` y `DB_PASSWORD`. Verifica el puerto y la base en `DB_URL`. |
+| Flyway indica un checksum distinto | Compara las migraciones locales con las publicadas. Para cambios nuevos de esquema, usa una migración nueva. |
+| El portal abre y falla el inicio de sesión | Confirma que Autenticación y Gateway estén en ejecución y que Vite apunte al Gateway correcto. |
+| Un módulo queda sin responder | Consulta [Monitoreo](monitoreo-y-alertas.md) y la consola de esa aplicación. |

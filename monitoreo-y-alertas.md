@@ -1,39 +1,15 @@
-# Monitoreo y alertas de acceso
+# Monitoreo y alertas
 
-En **Administración → Monitoreo** puedes ver si los servicios responden, la latencia y los errores de las solicitudes que pasaron por el Gateway, y un registro de rechazos recientes.
+En **Administración → Monitoreo** puedes comprobar el estado de los servicios, las latencias y los rechazos de acceso del Gateway.
 
-| Medida | Cómo leerla |
+| Indicador | Qué muestra |
 | --- | --- |
-| Estado HTTP | Las sondas consultan los servicios directamente cada cinco segundos, más el tiempo que tome la respuesta. Un HTTP 401 o 403 esperado confirma que el servicio HTTP responde. La sonda no valida la base de datos ni un flujo completo. |
-| Tráfico | Ventana móvil de cinco minutos, con latencia media y máxima, solicitudes y errores HTTP. Las consultas exitosas al panel y las sondas quedan fuera del tráfico. |
-| Alerta | Se activa con tres respuestas HTTP 401 o 403 en 60 segundos. El panel muestra los últimos 20 rechazos de la ventana, con hora, servicio y código HTTP. |
+| Estado HTTP | Sondeo directo cada cinco segundos, más el tiempo de respuesta. Un 401 o 403 esperado acredita que el servicio HTTP responde. |
+| Tráfico | Solicitudes, errores y latencias de los últimos cinco minutos. |
+| Alerta | Se activa con tres respuestas 401 o 403 en 60 segundos y muestra los rechazos recientes. |
 
-El Gateway conserva las mediciones en memoria. El panel empieza con una ventana vacía tras reiniciarlo. Los registros del panel contienen códigos y tiempos, sin contraseñas, tokens, cuerpos ni datos clínicos.
+Los datos del panel se reinician con Gateway. Para probar la recuperación en local, detén **FarmaciaApplication**, observa **Sin respuesta** y vuelve a iniciarla. Comprueba que el panel indique **Responde** y que puedas volver a abrir la receta pendiente. El [comprobador de arranque](guia-de-arranque.md#comprobaciones) permite verificar los servicios desde PowerShell.
 
-## Prueba local
+## Medir el piloto
 
-1. Detén **GatewayApplication**. En IntelliJ, ejecuta **Maven → gateway → Lifecycle → compile** y vuelve a iniciar el servicio. Recarga el portal y entra como **Administración → Monitoreo**.
-2. Mantén el panel abierto y detén **FarmaciaApplication** en IntelliJ. En unos segundos, la fila de Farmacia debe mostrar **Sin respuesta**. Vuelve a iniciarla y comprueba que regrese a **Responde**.
-3. Abre **Reportes** y vuelve a **Monitoreo**. Comprueba que haya solicitudes y latencia registrada para **Citas**.
-4. En PowerShell, ejecuta este bloque con tu cuenta de **Recepción**. Las tres consultas de lectura intentan acceder a una ruta reservada a Administración.
-
-```powershell
-$base = 'http://127.0.0.1:8090/api/v1'
-$cuenta = Get-Credential -Message 'Escribe las credenciales de Recepción'
-$datos = @{
-    usuario = $cuenta.UserName
-    clave = $cuenta.GetNetworkCredential().Password
-} | ConvertTo-Json
-$sesion = Invoke-RestMethod -Method Post -Uri "$base/auth/login" -ContentType 'application/json' -Body $datos
-$cabeceras = @{ Authorization = "Bearer $($sesion.accessToken)" }
-1..3 | ForEach-Object {
-    try {
-        Invoke-WebRequest -Uri "$base/usuarios" -Headers $cabeceras -UseBasicParsing | Out-Null
-    } catch {
-        if (-not $_.Exception.Response) { throw }
-        [int]$_.Exception.Response.StatusCode
-    }
-}
-```
-
-Debes ver tres respuestas `403`. Vuelve al panel como Administrador y pulsa **Actualizar** si hace falta. La alerta permanece visible mientras la ventana de 60 segundos contenga al menos tres rechazos.
+`medir-piloto.ps1` recibe un CSV con las columnas `Fecha,Operacion,Segundos,Resultado,Coincide`. Para calcular disponibilidad, registra el turno deseado antes de mirar el calendario. En el piloto académico, coincidieron la consulta de la agenda y el intento de reserva en los 12 casos. **9 de 12 turnos solicitados estaban disponibles (75 %)**.
