@@ -1,0 +1,13 @@
+FechaSolicitada,HoraSolicitadaLima,Especialidad,Resultado,HttpReserva
+2026-12-14,08:00,Medicina General,Disponible,201
+2026-12-14,08:30,Medicina General,No disponible,409
+2026-12-14,09:00,Medicina General,Disponible,201
+2026-12-14,09:30,Medicina General,Disponible,201
+2026-12-15,08:00,Medicina General,Disponible,201
+2026-12-15,08:30,Medicina General,Disponible,201
+2026-12-15,09:00,Medicina General,No disponible,409
+2026-12-15,09:30,Medicina General,Disponible,201
+2026-12-16,08:00,Medicina General,No disponible,409
+2026-12-16,08:30,Medicina General,Disponible,201
+2026-12-16,09:00,Medicina General,Disponible,201
+2026-12-16,09:30,Medicina General,Disponible,201
